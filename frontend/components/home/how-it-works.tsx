@@ -1,4 +1,5 @@
 import { Button, Container, Reveal } from "@/components/ui";
+import { COURSE_JOINING_STEPS } from "@/lib/course-joining-steps";
 import { getContactConfig, WHATSAPP_FALLBACK_URL } from "@/lib/site-config";
 
 interface Step {
@@ -113,29 +114,25 @@ function ArrowRightIcon({ className }: { className?: string }) {
 const STEPS: Step[] = [
   {
     icon: ClipboardListIcon,
-    title: "Choose your plan",
     description:
       "Pick 3 or 5 days a week — any course, same simple pricing.",
   },
   {
     icon: FileEditIcon,
-    title: "Book your free trial",
     description:
       "Fill out a short form with your details and preferred time — no card required.",
   },
   {
     icon: MessageCircleIcon,
-    title: "We confirm your schedule",
     description:
       "Our team reaches out to confirm your teacher and class time.",
   },
   {
     icon: PlayCircleIcon,
-    title: "Start your first class",
     description:
       "Join your live one-to-one class and begin your Quran journey.",
   },
-];
+].map((step, index) => ({ ...step, title: COURSE_JOINING_STEPS[index] }));
 
 function StepCard({ step, index }: { step: Step; index: number }) {
   const Icon = step.icon;
