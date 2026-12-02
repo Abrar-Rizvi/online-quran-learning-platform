@@ -179,7 +179,7 @@ export function AcademyHighlights() {
   const headingId = "academy-highlights-heading";
 
   return (
-    <section id="testimonials" aria-labelledby={headingId} className="scroll-mt-16 nav:scroll-mt-[72px]">
+    <section aria-labelledby={headingId}>
       <div className="bg-[var(--surface)] py-16 lg:py-24">
         <Container>
           <Reveal>
@@ -194,7 +194,10 @@ export function AcademyHighlights() {
         </Container>
       </div>
 
-      <div className="bg-[var(--surface-alt)] py-16 lg:py-24">
+      <div
+        id="testimonials"
+        className="scroll-mt-16 nav:scroll-mt-[72px] bg-[var(--surface-alt)] py-16 lg:py-24"
+      >
         <Container>
           <Reveal>
             {/* Inline size/weight: the global unlayered h3 rule would override Tailwind utilities. Stays below the H2 (max 2.5rem). */}

@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Container, Reveal } from "@/components/ui";
 import { CourseCard } from "@/components/courses/course-card";
-import type { CourseListItem } from "@/lib/api";
-import { findCourseBySlug, findNooraniQaidaCourse, getPublicCourses, NOORANI_QAIDA_SLUG } from "@/lib/courses";
+import { COURSE_IMAGE_DIR, getPublicCourses } from "@/lib/courses";
 
 /**
  * Fixed set of courses to feature on the homepage, in display order.
- * Resolved by stored slug against the live course catalog.
+ * IDs keep each course and its artwork paired even when its slug changes.
  */
-const TARGET_COURSE_SLUGS = [
-  NOORANI_QAIDA_SLUG,
-  "quran-recitation",
-  "quran-memorization",
+const FEATURED_COURSES = [
+  { id: 1, image: "qaida.jpg" },
+  { id: 13, image: "quran.jpg" },
+  { id: 3, image: "memorization.jpg" },
 ] as const;
 
 function ArrowRightIcon({ className }: { className?: string }) {
@@ -36,10 +35,10 @@ export async function Courses() {
   // Empty on failure (as before): the section simply hides instead of breaking the homepage.
   const courses = await getPublicCourses().catch(() => []);
 
-  const matched = TARGET_COURSE_SLUGS.map((slug) =>
-    // TODO: Remove the legacy Qaida lookup once the production rename is complete.
-    slug === NOORANI_QAIDA_SLUG ? findNooraniQaidaCourse(courses) : findCourseBySlug(courses, slug),
-  ).filter((c): c is CourseListItem => Boolean(c));
+  const matched = FEATURED_COURSES.flatMap(({ id, image }) => {
+    const course = courses.find((entry) => entry.id === id);
+    return course ? [{ ...course, image_path: COURSE_IMAGE_DIR + image }] : [];
+  });
 
   if (matched.length === 0) return null;
 

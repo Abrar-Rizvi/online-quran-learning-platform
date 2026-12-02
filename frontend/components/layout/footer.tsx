@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Container } from "@/components/ui";
 import { Logo } from "./logo";
 import { MailIcon, PhoneIcon, SocialIcon } from "./footer-icons";
+import { getPublicCourses } from "@/lib/courses";
 import {
   brandTagline,
   footerContactRows,
-  footerLegalLinks,
+  footerPopularCourses,
   footerQuickLinks,
   socialLinks,
 } from "@/lib/site-config";
@@ -27,8 +28,9 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   );
 }
 
-export function Footer() {
+export async function Footer() {
   const activeSocialLinks = socialLinks.filter((social) => social.url.trim() !== "");
+  const courses = await getPublicCourses().catch(() => []);
 
   return (
     <footer
@@ -92,15 +94,20 @@ export function Footer() {
               </ul>
             </div>
 
-            {/* Column 3 — Legal */}
+            {/* Column 3 — Popular Courses */}
             <div>
-              <h3 className="mb-4 text-sm font-semibold text-white">Legal</h3>
+              <h3 className="mb-4 text-sm font-semibold text-white">Popular Courses</h3>
               <ul className="space-y-1">
-                {footerLegalLinks.map((link) => (
-                  <li key={link.href}>
-                    <FooterLink href={link.href}>{link.label}</FooterLink>
-                  </li>
-                ))}
+                {footerPopularCourses.map(({ id, label }) => {
+                  const course = courses.find((entry) => entry.id === id);
+                  if (!course?.slug) return null;
+
+                  return (
+                    <li key={id}>
+                      <FooterLink href={`/courses/${course.slug}`}>{label}</FooterLink>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 

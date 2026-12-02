@@ -35,14 +35,14 @@ export const footerQuickLinks: NavLink[] = [
   { label: "About Us", href: "/#about" },
 ];
 
-/** Footer "Legal" column, in display order. These pages don't exist yet — same pattern as other not-yet-built routes (e.g. /contact, /blog). */
-export const footerLegalLinks: NavLink[] = [
-  { label: "Safeguarding Policy", href: "/safeguarding-policy" },
-  { label: "Cookie Policy", href: "/cookie-policy" },
-  { label: "Refund Policy", href: "/refund-policy" },
-  { label: "Terms & Conditions", href: "/terms" },
-  { label: "Privacy Policy", href: "/privacy-policy" },
-];
+/** Footer "Popular Courses" column, in display order. URLs come from the catalog. */
+export const footerPopularCourses = [
+  { id: 1, label: "Noorani Qaida Course" },
+  { id: 2, label: "Quran Classes For Kids" },
+  { id: 3, label: "Quran Memorization (Hifz) Course" },
+  { id: 11, label: "Quran for Kids course" },
+  { id: 15, label: "Tafseer-ul-Quran Course" },
+] as const;
 
 export interface FooterContactRow extends NavLink {
   icon: "phone" | "mail";
