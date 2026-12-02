@@ -4,6 +4,19 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://www.quranclass.us";
 export const SITE_NAME = "Adan Online Academy";
 
+function crawlSiteUrl(): string {
+  const fallback = "https://quranclass.us";
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") || fallback;
+  try {
+    const url = new URL(configured);
+    return url.protocol === "https:" && configured === url.origin ? url.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const CRAWL_SITE_URL = crawlSiteUrl();
+
 /**
  * The social card from app/opengraph-image.tsx. A page that sets its own openGraph or
  * twitter replaces the inherited image, so it has to be listed again explicitly.

@@ -27,6 +27,7 @@ export async function saveCourse(id: number, changes: CoursePatch): Promise<Save
     updateTag(courseDetailTag(id));
     if ("slug" in body || "name" in body || "description" in body || "image_path" in body) updateTag(COURSE_CATALOG_TAG);
     revalidatePath(`/courses/${res.data.slug}`);
+    if ("slug" in body) revalidatePath("/sitemap.xml");
     return { ok: true, course: res.data };
   }
 

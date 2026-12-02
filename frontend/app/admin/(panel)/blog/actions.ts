@@ -57,6 +57,7 @@ function refreshViews(id: number | undefined, slugs: (string | undefined)[] = []
   if (id) revalidatePath(`/admin/blog/${id}`);
   updateTag(BLOG_CACHE_TAG);
   revalidatePath("/blog");
+  revalidatePath("/sitemap.xml");
   for (const slug of new Set(slugs)) if (slug) revalidatePath(`/blog/${slug}`);
 }
 
