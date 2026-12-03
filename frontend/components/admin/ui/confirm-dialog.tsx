@@ -53,6 +53,17 @@ export function ConfirmDialog({
         e.preventDefault();
         if (!pending) onCancel();
       }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        // Native modality makes the page inert, but Tab can still reach browser chrome.
+        if (!first || (event.shiftKey ? event.target === first : event.target === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-[var(--shadow-floating)] backdrop:bg-[var(--green-950)]/50 motion-safe:animate-[admin-fade-in_150ms_ease-out]"
     >
       {open && (
