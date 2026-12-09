@@ -24,18 +24,16 @@ class CoursePlanRead(SQLModel):
     currency: str
 
 
-class FeePlanRead(SQLModel):
-    model_config = {"from_attributes": True}
+class CoursePlanOfferRead(CoursePlanRead):
+    price_version: str
 
-    id: int
+
+class FeePlanRead(CoursePlanOfferRead):
     course_id: int
-    days_per_week: int
-    fee: Decimal
-    currency: str
 
 
 class CourseDetail(CourseRead):
-    course_plans: list[CoursePlanRead] = []
+    course_plans: list[CoursePlanOfferRead] = []
     meta_title: Optional[str] = None
     meta_description: Optional[str] = None
     seo_content: Optional[str] = None

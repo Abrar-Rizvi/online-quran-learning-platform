@@ -1,5 +1,6 @@
 import secrets
 from datetime import datetime, time
+from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
@@ -68,6 +69,8 @@ class Enrollment(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="students.id", index=True)
     course_plan_id: int = Field(foreign_key="course_plans.id", index=True)
+    fee: Decimal = Field(max_digits=10, decimal_places=2)
+    currency: str = Field(max_length=3)
     status: str = Field(default=DEFAULT_ENROLLMENT_STATUS.value, index=True)
     preferred_time: Optional[time] = Field(default=None)
     enrolled_at: datetime = Field(default_factory=utcnow)

@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { FEE_PLANS_TAG } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-api";
 import { fieldFromError } from "@/lib/admin-errors";
 import { isTrialRequestStatus } from "@/lib/trial-requests";
@@ -57,6 +58,7 @@ export interface EnrollInput {
   whatsapp?: string;
   country: string;
   course_plan_id: number;
+  priceVersion?: string;
   /** "HH:MM", the same value the public enrollment form sends. */
   preferred_time: string;
 }
@@ -124,6 +126,7 @@ export async function enrollTrialRequest(trialRequestId: number, input: EnrollIn
     whatsapp: typeof input.whatsapp === "string" && input.whatsapp.trim() ? input.whatsapp.trim() : null,
     country: input.country.trim(),
     course_plan_id: input.course_plan_id,
+    price_version: input.priceVersion,
     preferred_time: input.preferred_time,
   };
 
@@ -133,10 +136,12 @@ export async function enrollTrialRequest(trialRequestId: number, input: EnrollIn
     if (created.status === 409) {
       return { ok: false, conflict: true, message: "This student is already enrolled in this plan." };
     }
-    if (created.status === 404) {
-      return { ok: false, conflict: false, field: "course_plan_id", message: "This plan no longer exists. Choose another." };
-    }
     const field = fieldFromError(created.status, created.detail, created.message, ENROLL_FIELDS);
+    if (created.status === 400 || created.status === 404 || field === "course_plan_id") {
+      updateTag(FEE_PLANS_TAG);
+      revalidatePath("/admin/trial-requests");
+      return { ok: false, conflict: false, field: "course_plan_id", message: created.message };
+    }
     return { ok: false, conflict: false, field, message: created.message.replace(/^Value error, /, "") };
   }
   const enrollmentId = created.data.id;

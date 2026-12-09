@@ -138,6 +138,7 @@ export function EnrollForm({
         whatsapp: values.whatsapp,
         country: values.country,
         course_plan_id: Number(values.plan),
+        priceVersion: course?.plans.find((plan) => String(plan.id) === values.plan)?.priceVersion,
         preferred_time: values.time,
       });
       submitting.current = false;
@@ -156,6 +157,7 @@ export function EnrollForm({
           });
         } else if (res.field) {
           const field = FROM_SERVER[res.field];
+          if (field === "plan") set("plan", "");
           setErrors({ [field]: res.message });
           focusAfter.current = field;
         } else {

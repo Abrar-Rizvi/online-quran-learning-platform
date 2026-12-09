@@ -10,6 +10,7 @@ from .config import settings
 from .routers import (
     admin_blog_router,
     admin_courses_router,
+    admin_fee_plans_router,
     admin_image_alts_router,
     admin_me_router,
     admin_redirects_router,
@@ -131,6 +132,7 @@ app.include_router(admin_router)
 app.include_router(admin_me_router)
 app.include_router(admin_blog_router)
 app.include_router(admin_courses_router)
+app.include_router(admin_fee_plans_router)
 app.include_router(admin_image_alts_router)
 app.include_router(admin_trial_requests_router)
 app.include_router(admin_users_router)

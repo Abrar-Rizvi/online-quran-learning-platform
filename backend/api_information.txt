@@ -3,7 +3,7 @@ API Information
 
 This file documents every API endpoint currently implemented in the backend
 (FastAPI + SQLModel). It is for reference only; it does not affect the code.
-Total number of implemented APIs: 43 (42 registered while CHAT_ENABLED is
+Total number of implemented APIs: 45 (44 registered while CHAT_ENABLED is
 false, which is the default)
 
 Authentication
@@ -107,8 +107,8 @@ Next.js frontend course listing page (search box).
 
 Purpose:
 Returns CourseDetail with id, name, slug, description, category, the nullable
-image_path, meta_title, meta_description and seo_content (Markdown), and all of its
-course plans (id, days_per_week, fee, currency). An empty or null SEO field
+image_path, meta_title, meta_description and seo_content (Markdown), and its visible
+course plans (id, days_per_week, fee, currency, price_version). An empty or null SEO field
 means the frontend should use its code default. This lets
 the frontend show a specific course and the pricing/plan options available
 for it. Returns 404 if the course does not exist.
@@ -122,13 +122,12 @@ the plan options and prices for the selected course).
 5. Endpoint: GET /fees
 
 Purpose:
-Returns every course plan (fee plan) across all courses, ordered by id:
-[{"id", "course_id", "days_per_week", "fee", "currency"}]. fee is a decimal
+Returns the visible course plans across all courses, ordered by id:
+[{"id", "course_id", "days_per_week", "fee", "currency", "price_version"}]. fee is a decimal
 serialized as a string (e.g. "30.00"). No query params, no auth.
 
 Used By:
-Next.js frontend homepage fee section, footer, and the enrollment
-confirmation page (to resolve a plan's course name).
+Next.js frontend homepage fee section and admin trial conversion plan selector.
 
 ---
 
@@ -154,11 +153,15 @@ with a valid admin bearer token — the admin "Enroll this student" flow —
 aren't counted). The API finds
 or creates the student by email (one student per email; a returning email
 keeps its existing student record and registration_no), then creates an
-enrollment record linking that student to the selected course plan. Every new enrollment starts with status
-`on_trial`. Returns 404 if the course plan does not exist and 409 if the
+enrollment record linking that student to the selected course plan and copying
+its current fee and currency. Forms send an optional opaque price_version from
+the plan offer. A stale version returns 422 so the user can review the updated
+price before enrolling. Every new enrollment starts with status
+`on_trial`. Returns 400 for a hidden plan, 404 if the course plan does not exist, and 409 if the
 student is already enrolled in that course plan. Returns 201 with the
-created enrollment: {"id", "status", "preferred_time", "enrolled_at",
-"student", "course_plan", "confirmation_token"}. confirmation_token is a
+created enrollment: {"id", "status", "fee", "currency", "preferred_time", "enrolled_at",
+"student", "course_plan", "confirmation_token"}. The nested course_plan retains
+its live fee and currency and includes the course_id. confirmation_token is a
 random 43-character URL-safe string (secrets.token_urlsafe(32)); it is the
 only way to open the public confirmation page (endpoint 7) and only the
 submitter receives it.
@@ -175,7 +178,7 @@ Purpose:
 Returns one enrollment (student info + course plan info) for the public
 confirmation page, looked up by its confirmation_token (from the POST
 /enrollments response). Same shape as the POST response without the token:
-{"id", "status", "preferred_time", "enrolled_at", "student",
+{"id", "status", "fee", "currency", "preferred_time", "enrolled_at", "student",
 "course_plan"}; the nested student includes registration_no. A value that
 isn't token-shaped (43 characters of A-Z a-z 0-9 _ -) returns 404 without a
 database query; an unknown token returns 404 {"detail": "Enrollment not
@@ -338,7 +341,7 @@ Purpose:
 Returns every enrollment (not paginated), ordered by id, with admin detail:
 [{"id", "student": {"id", "name", "email", "registration_no", "whatsapp"},
 "course_name", "days_per_week", "fee", "currency", "status", "enrolled_at",
-"preferred_time"}]. fee is a decimal string; preferred_time is "HH:MM:SS"
+"preferred_time"}]. fee is the enrollment's snapshotted decimal string; preferred_time is "HH:MM:SS"
 or null; registration_no is the student's "AOA-NNNN" reference. Optional
 query param `status` filters to a single status (on_trial, active,
 cancelled, alumni); an unrecognized value returns 422.
@@ -914,3 +917,27 @@ values in the same transaction.
 
 Auth:
 Role: owner or seo_editor.
+
+---
+
+44. Endpoint: GET /admin/fee-plans
+
+Returns one entry per days_per_week with fee (decimal string), currency,
+is_active, course_plan_count, enrollment_count across all statuses, and
+inconsistent. Mixed fee, currency, or visibility values are null and set
+inconsistent to true.
+
+Auth: owner only (seo_editor gets 403).
+
+---
+
+45. Endpoint: PATCH /admin/fee-plans/{days_per_week}
+
+Updates fee and/or is_active for every course plan in the schedule and records
+before/after values in the Activity log in the same transaction. The response
+has the same fields as one GET entry. Fee must be positive, at most 10000, and
+have at most two decimal places. Returns 400 if hiding leaves no visible plan,
+404 for an unknown schedule, and 422 for an invalid request. Existing
+enrollments keep their fee, currency, and plan when either setting changes.
+
+Auth: owner only (seo_editor gets 403).

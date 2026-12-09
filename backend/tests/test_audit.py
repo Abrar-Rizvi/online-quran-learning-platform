@@ -89,9 +89,12 @@ class AuditLogTest(unittest.TestCase):
 
     def _make_enrollment(self, student_id: int) -> int:
         with Session(test_engine) as session:
+            plan = session.get(CoursePlan, self.course_plan_id)
             enrollment = Enrollment(
                 student_id=student_id,
                 course_plan_id=self.course_plan_id,
+                fee=plan.fee,
+                currency=plan.currency,
                 status="on_trial",
             )
             session.add(enrollment)

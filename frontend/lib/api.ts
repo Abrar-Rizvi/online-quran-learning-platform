@@ -5,6 +5,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 /** Cache lifetime for course/fee data — short enough that a bad entry self-heals quickly. */
 const CATALOG_REVALIDATE_SECONDS = 300;
 export const COURSE_CATALOG_TAG = "course-catalog";
+export const FEE_PLANS_TAG = "fee-plans";
 
 export function courseDetailTag(id: number) {
   return `course-detail-${id}`;
@@ -25,6 +26,7 @@ export interface FeePlanItem {
   days_per_week: number;
   fee: string;
   currency: string;
+  price_version: string;
 }
 
 export interface CoursePlanItem {
@@ -35,10 +37,14 @@ export interface CoursePlanItem {
 }
 
 export interface CourseDetailItem extends CourseListItem {
-  course_plans: CoursePlanItem[];
+  course_plans: CoursePlanOfferItem[];
   meta_title: string | null;
   meta_description: string | null;
   seo_content: string | null;
+}
+
+export interface CoursePlanOfferItem extends CoursePlanItem {
+  price_version: string;
 }
 
 export interface EnrollmentStudentItem {
@@ -56,11 +62,13 @@ export interface EnrollmentStudentItem {
 export interface EnrollmentDetailItem {
   id: number;
   status: string;
+  fee: string;
+  currency: string;
   /** "HH:MM:SS" (the backend's `time` serialization), or null on older enrollments. */
   preferred_time: string | null;
   enrolled_at: string;
   student: EnrollmentStudentItem;
-  course_plan: CoursePlanItem;
+  course_plan: CoursePlanItem & { course_id: number };
 }
 
 /**
@@ -89,7 +97,7 @@ export async function fetchCourses(): Promise<CourseListItem[]> {
 export async function fetchFees(): Promise<FeePlanItem[]> {
   try {
     const res = await fetch(`${BASE_URL}/fees`, {
-      next: { revalidate: CATALOG_REVALIDATE_SECONDS },
+      next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [FEE_PLANS_TAG] },
     });
     if (!res.ok) return [];
     return (await res.json()) as FeePlanItem[];
@@ -117,21 +125,6 @@ export async function fetchCoursesOrThrow(fresh = false): Promise<CourseListItem
 }
 
 /**
- * Strict variant of fetchFees: throws on failure instead of swallowing it.
- * For the enrollment confirmation page, which needs fees to resolve a course
- * name and has its own error boundary.
- */
-export async function fetchFeesOrThrow(): Promise<FeePlanItem[]> {
-  const res = await fetch(`${BASE_URL}/fees`, {
-    next: { revalidate: CATALOG_REVALIDATE_SECONDS },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to load fees (${res.status})`);
-  }
-  return (await res.json()) as FeePlanItem[];
-}
-
-/**
  * Fetch one course's full record (with its course_plans) by id.
  * Returns null for a real 404 (course not found); throws on any other failure.
  */
@@ -141,7 +134,7 @@ export async function fetchCourseDetail(
 ): Promise<CourseDetailItem | null> {
   const res = await fetch(`${BASE_URL}/courses/${id}`, fresh
     ? { cache: "no-store" }
-    : { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [courseDetailTag(id)] } });
+    : { next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [courseDetailTag(id), FEE_PLANS_TAG] } });
   if (res.status === 404) return null;
   if (!res.ok) {
     throw new Error(`Failed to load course ${id} (${res.status})`);
@@ -210,6 +203,7 @@ export interface EnrollmentPayload {
   phone: string;
   country: string;
   course_plan_id: number;
+  price_version?: string;
   /** "HH:MM" (24h) — matches the backend's `time` field; minutes 00 or 30 for new submissions. */
   preferred_time: string;
   /** Optional; omitted when empty. */

@@ -8,7 +8,7 @@ import {
   createEnrollment,
   fetchCourseDetail,
   type CourseListItem,
-  type CoursePlanItem,
+  type CoursePlanOfferItem,
 } from "@/lib/api";
 import { countryError, emailError, nameError, phoneError } from "@/lib/form-rules";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,8 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
   const [courseId, setCourseId] = useState<number | null>(initialCourseId ?? null);
   const [planId, setPlanId] = useState<number | null>(null);
 
-  const [plansData, setPlansData] = useState<CoursePlanItem[]>([]);
+  const [plansData, setPlansData] = useState<CoursePlanOfferItem[]>([]);
+  const [plansRevision, setPlansRevision] = useState(0);
   const [plansErrored, setPlansErrored] = useState(false);
   const [resolvedCourseId, setResolvedCourseId] = useState<number | null>(null);
 
@@ -60,18 +61,22 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
   useEffect(() => {
     if (courseId === null) return;
 
-    fetchCourseDetail(courseId)
+    let cancelled = false;
+    fetchCourseDetail(courseId, true)
       .then((course) => {
+        if (cancelled) return;
         setPlansData(course?.course_plans ?? []);
         setPlansErrored(false);
         setResolvedCourseId(courseId);
       })
       .catch(() => {
+        if (cancelled) return;
         setPlansData([]);
         setPlansErrored(true);
         setResolvedCourseId(courseId);
       });
-  }, [courseId]);
+    return () => { cancelled = true; };
+  }, [courseId, plansRevision]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -123,6 +128,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
       ...(whatsapp.trim() ? { whatsapp: whatsapp.trim() } : {}),
       country: country.trim(),
       course_plan_id: planId as number,
+      price_version: plans.find((plan) => plan.id === planId)?.price_version,
       preferred_time: preferredTime,
     });
 
@@ -135,6 +141,11 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
     for (const [apiField, message] of Object.entries(result.fieldErrors ?? {})) {
       const field = API_FIELDS[apiField];
       if (field) fromServer[field] = message;
+    }
+    if (result.status === 400 || fromServer.plan) {
+      setPlanId(null);
+      setResolvedCourseId(null);
+      setPlansRevision((revision) => revision + 1);
     }
     setSubmitStatus("error");
     if (Object.keys(fromServer).length > 0) {

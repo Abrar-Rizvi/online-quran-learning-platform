@@ -132,7 +132,7 @@ export function toTrialRequestRow(r: AdminTrialRequest, byEmail: Map<string, Stu
 export interface CourseOption {
   id: number;
   name: string;
-  plans: { id: number; label: string }[];
+  plans: { id: number; label: string; priceVersion: string }[];
 }
 
 export function toCourseOptions(courses: CourseListItem[], fees: FeePlanItem[]): CourseOption[] {
@@ -143,7 +143,7 @@ export function toCourseOptions(courses: CourseListItem[], fees: FeePlanItem[]):
       plans: fees
         .filter((f) => f.course_id === c.id)
         .sort((a, b) => a.days_per_week - b.days_per_week)
-        .map((f) => ({ id: f.id, label: formatPlanLabel(f.days_per_week, f.fee, f.currency) })),
+        .map((f) => ({ id: f.id, label: formatPlanLabel(f.days_per_week, f.fee, f.currency), priceVersion: f.price_version })),
     }))
     .filter((c) => c.plans.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));

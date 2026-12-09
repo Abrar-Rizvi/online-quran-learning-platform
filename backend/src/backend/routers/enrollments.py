@@ -54,11 +54,12 @@ def _get_or_create_student(
         country=payload.country.strip() if payload.country else None,
         registration_no=_next_registration_no(session),
     )
-    session.add(student)
     try:
-        session.flush()
+        # Preserve the plan lock if another submission just created this student.
+        with session.begin_nested():
+            session.add(student)
+            session.flush()
     except IntegrityError:
-        session.rollback()
         student = session.exec(select(Student).where(Student.email == email)).first()
         if student is None:
             raise
@@ -75,11 +76,22 @@ def create_enrollment(
     payload: EnrollmentCreate,
     session: Session = Depends(get_session),
 ) -> Enrollment:
-    student = _get_or_create_student(session, payload)
-
-    plan = session.get(CoursePlan, payload.course_plan_id)
+    # Keep the fee and visibility stable until this enrollment commits.
+    plan = session.exec(
+        select(CoursePlan).where(CoursePlan.id == payload.course_plan_id).with_for_update(read=True)
+    ).first()
     if plan is None:
         raise HTTPException(status_code=404, detail="Course plan not found")
+    if not plan.is_active:
+        raise HTTPException(status_code=400, detail="This course plan is no longer available. Choose another plan.")
+    if payload.price_version is not None and payload.price_version != plan.price_version:
+        raise HTTPException(status_code=422, detail=[{
+            "loc": ["body", "course_plan_id"],
+            "msg": "This plan's fee changed. Review the updated price and choose a plan again.",
+            "type": "stale_price",
+        }])
+
+    student = _get_or_create_student(session, payload)
 
     existing = session.exec(
         select(Enrollment).where(
@@ -96,6 +108,8 @@ def create_enrollment(
     enrollment = Enrollment(
         student_id=student.id,
         course_plan_id=payload.course_plan_id,
+        fee=plan.fee,
+        currency=plan.currency,
         preferred_time=payload.preferred_time,
     )
     session.add(enrollment)

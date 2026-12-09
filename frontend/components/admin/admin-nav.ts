@@ -24,6 +24,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: "Students", href: "/admin/students", icon: StudentsIcon },
   { label: "Conversations", href: "/admin/conversations", icon: ConversationsIcon },
   { label: "Courses", href: "/admin/courses", icon: EnrollmentsIcon },
+  { label: "Fees", href: "/admin/fees", icon: EnrollmentsIcon },
   { label: "Blog", href: "/admin/blog", icon: BlogIcon },
   { label: "Image alt text", href: "/admin/image-alts", icon: BlogIcon },
   { label: "Team", href: "/admin/team", icon: StudentsIcon },

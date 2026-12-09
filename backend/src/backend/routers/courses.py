@@ -61,7 +61,7 @@ def get_course(course_id: int, session: Session = Depends(get_session)) -> Cours
         raise HTTPException(status_code=404, detail="Course not found")
 
     plans = session.exec(
-        select(CoursePlan).where(CoursePlan.course_id == course_id)
+        select(CoursePlan).where(CoursePlan.course_id == course_id, CoursePlan.is_active.is_(True))
     ).all()
 
     return CourseDetail.model_validate({**row._mapping, "course_plans": list(plans)})

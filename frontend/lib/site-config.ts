@@ -28,6 +28,7 @@ export const brandTagline =
 /** Footer "Quick Links" column, in display order. */
 export const footerQuickLinks: NavLink[] = [
   { label: "Contact Us", href: "/contact" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
   { label: "Testimonials", href: "/#testimonials" },
   { label: "Fee Structure", href: "/#fee" },
   { label: "Courses", href: "/courses" },

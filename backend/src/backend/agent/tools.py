@@ -126,7 +126,7 @@ def get_course_fee(course_name: str) -> str:
             )
 
         plans = session.exec(
-            select(CoursePlan).where(CoursePlan.course_id == course.id)
+            select(CoursePlan).where(CoursePlan.course_id == course.id, CoursePlan.is_active.is_(True))
         ).all()
 
     if not plans:
@@ -248,7 +248,7 @@ TOOLS: list[dict] = [
             "description": (
                 "Return the real MONTHLY fee for each schedule of a course "
                 "from its published course plans, e.g. 3 days/week = 12 "
-                "classes/month for USD 45.00 per month. The fee is monthly, "
+                "classes/month at the current monthly fee. The fee is monthly, "
                 "never per week. Never guesses a fee; returns not-found when "
                 "unavailable."
             ),

@@ -5,7 +5,7 @@ import { CRAWL_SITE_URL } from "@/lib/seo";
 
 export const revalidate = 300;
 
-const STATIC_PATHS = ["/", "/courses", "/faq", "/contact", "/enroll", "/book-free-trial"];
+const STATIC_PATHS = ["/", "/courses", "/faq", "/contact", "/enroll", "/book-free-trial", "/privacy-policy"];
 const BLOG_PAGE_SIZE = 50;
 
 async function getPublishedPosts(): Promise<BlogPostSummary[]> {

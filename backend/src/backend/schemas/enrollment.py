@@ -1,4 +1,5 @@
 from datetime import datetime, time
+from decimal import Decimal
 from typing import Optional
 
 from pydantic import field_validator
@@ -27,6 +28,7 @@ class EnrollmentCreate(SQLModel):
     whatsapp: Optional[str] = None
     country: str
     course_plan_id: int
+    price_version: str | None = Field(default=None, max_length=64)
     preferred_time: time
 
     @field_validator("name", "email", "phone", "country", mode="before")
@@ -81,15 +83,21 @@ class EnrollmentCreate(SQLModel):
         return check_half_hour(value)
 
 
+class EnrollmentCoursePlanRead(CoursePlanRead):
+    course_id: int
+
+
 class EnrollmentRead(SQLModel):
     model_config = {"from_attributes": True}
 
     id: int
     status: EnrollmentStatus
+    fee: Decimal
+    currency: str
     preferred_time: Optional[time] = None
     enrolled_at: datetime
     student: StudentRead
-    course_plan: CoursePlanRead
+    course_plan: EnrollmentCoursePlanRead
 
 
 class EnrollmentCreated(EnrollmentRead):

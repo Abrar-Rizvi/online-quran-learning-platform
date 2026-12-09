@@ -5,7 +5,7 @@ import { formatPrice } from "@/components/courses/pricing-card";
 import { ENROLLMENT_NEXT_STEPS } from "@/components/enroll/whats-next-panel";
 import { classesPerMonth, getScheduleLabel } from "@/lib/courses";
 import { formatPreferredTime, getEnrollmentStatusLabel } from "@/lib/enrollment";
-import { fetchCoursesOrThrow, fetchEnrollmentByToken, fetchFeesOrThrow } from "@/lib/api";
+import { fetchCoursesOrThrow, fetchEnrollmentByToken } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Enrollment Confirmed",
@@ -49,14 +49,10 @@ export default async function EnrollmentConfirmationPage({ params }: Confirmatio
   const enrollment = await fetchEnrollmentByToken(token);
   if (!enrollment) notFound();
 
-  // The confirmation endpoint nests only the plan (id, days_per_week, fee, currency), not the
-  // course — GET /fees is the only public endpoint that maps a plan id to its course_id.
-  const [courses, fees] = await Promise.all([fetchCoursesOrThrow(), fetchFeesOrThrow()]);
-  const feePlan = fees.find((plan) => plan.id === enrollment.course_plan.id);
-  const course = feePlan ? courses.find((c) => c.id === feePlan.course_id) : undefined;
-
   const { student, course_plan: plan } = enrollment;
-  const price = formatPrice(parseFloat(plan.fee), plan.currency);
+  const courses = await fetchCoursesOrThrow();
+  const course = courses.find((entry) => entry.id === plan.course_id);
+  const price = formatPrice(parseFloat(enrollment.fee), enrollment.currency);
   const preferredTime = formatPreferredTime(enrollment.preferred_time);
 
   return (
