@@ -8,6 +8,7 @@ from . import models  # noqa: F401  (register tables with SQLModel.metadata)
 from .auth import warm_admin_hash
 from .config import settings
 from .routers import (
+    admin_blog_cover_images_router,
     admin_blog_router,
     admin_courses_router,
     admin_fee_plans_router,
@@ -130,6 +131,7 @@ log.info(
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(admin_me_router)
+app.include_router(admin_blog_cover_images_router)
 app.include_router(admin_blog_router)
 app.include_router(admin_courses_router)
 app.include_router(admin_fee_plans_router)

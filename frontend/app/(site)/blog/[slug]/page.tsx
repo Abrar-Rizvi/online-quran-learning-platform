@@ -110,7 +110,7 @@ export default async function BlogArticlePage({ params }: { params: Params }) {
     .join(" · ");
 
   // "More articles": the latest posts except this one. If this fails, the section is simply left out.
-  const latest = await fetchBlogPosts({ limit: 4, offset: 0 });
+  const latest = await fetchBlogPosts({ limit: 4, offset: 0, fresh: true });
   const more = latest.ok ? latest.data.items.filter((p) => p.slug !== post.slug).slice(0, 3) : [];
 
   const structuredData = {

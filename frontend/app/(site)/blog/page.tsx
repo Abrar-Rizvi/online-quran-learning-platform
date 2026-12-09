@@ -24,7 +24,7 @@ function requestedPage(raw: string | string[] | undefined): number {
  * instead of an empty page.
  */
 async function loadPage(page: number): Promise<{ page: number; data: BlogPostPage } | null> {
-  const res = await fetchBlogPosts({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+  const res = await fetchBlogPosts({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, fresh: true });
   if (!res.ok) return null;
   if (page > 1 && res.data.items.length === 0) return loadPage(1);
   return { page, data: res.data };

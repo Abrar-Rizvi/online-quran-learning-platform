@@ -40,6 +40,20 @@ const NOT_FOUND = "This post no longer exists.";
 const FIELDS: readonly PostField[] = ["title", "slug", "excerpt", "content", "cover_image_url"];
 const TEXT_FIELDS = ["title", "slug", "excerpt", "content"] as const;
 
+export async function requestCoverUpload() {
+  const result = await adminFetch<{ token: string }>("/admin/blog/cover-image/token", {
+    method: "POST",
+    redirectOnUnauthorized: false,
+  });
+  if (result.ok) return { ok: true as const, token: result.data.token };
+  return {
+    ok: false as const,
+    message: result.status === 401
+      ? "Your session expired. Sign in again to upload an image."
+      : result.message,
+  };
+}
+
 function isValidId(id: unknown): id is number {
   return typeof id === "number" && Number.isInteger(id) && id > 0;
 }

@@ -6,15 +6,19 @@ disabled, otherwise a post could inject HTML/script into the site.
 """
 
 import re
+from datetime import timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 
 from ..audit import snapshot, write_audit
-from ..auth import AdminPrincipal, get_current_admin, require_roles
+from ..auth import AdminPrincipal, create_access_token, get_current_admin, require_roles
+from ..blog_images import MAX_COVER_BYTES, require_cloudinary_settings, upload_cover_image
 from ..db import get_session
 from ..models import BlogPost, BlogPostStatus
 from ..models.blog_post import SLUG_MAX_LENGTH
@@ -30,10 +34,17 @@ from ..schemas.blog import (
 )
 
 router = APIRouter(prefix="/blog", tags=["blog"])
+_BLOG_ROLES = ("owner", "seo_editor")
+_COVER_UPLOAD_AUDIENCE = "blog-cover-upload"
 admin_router = APIRouter(
     prefix="/admin/blog",
     tags=["admin"],
-    dependencies=[Depends(require_roles("owner", "seo_editor"))],
+    dependencies=[Depends(require_roles(*_BLOG_ROLES))],
+)
+cover_images_router = APIRouter(
+    prefix="/admin/blog/cover-image",
+    tags=["admin"],
+    dependencies=[Depends(require_roles(*_BLOG_ROLES, audience=_COVER_UPLOAD_AUDIENCE))],
 )
 
 _NOT_FOUND = "Blog post not found"
@@ -167,6 +178,42 @@ def get_published_post(
 
 
 # ── Admin ─────────────────────────────────────────────────────────────────
+
+
+@admin_router.post("/cover-image/token")
+def authorize_cover_upload(
+    response: Response,
+    principal: AdminPrincipal = Depends(get_current_admin),
+) -> dict[str, str]:
+    require_cloudinary_settings()
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "token": create_access_token(
+            principal.email or principal.name, timedelta(minutes=2),
+            role=principal.role, user_id=principal.user_id, audience=_COVER_UPLOAD_AUDIENCE,
+        ),
+    }
+
+
+@cover_images_router.post("", status_code=status.HTTP_201_CREATED)
+async def admin_upload_cover_image(request: Request) -> dict[str, str]:
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(415, "Send a JPG, PNG, or WebP image as a binary upload.")
+    credentials = require_cloudinary_settings()
+    length = request.headers.get("content-length")
+    if length and length.isdecimal() and int(length) > MAX_COVER_BYTES:
+        raise HTTPException(413, "Choose an image no larger than 5 MB.")
+
+    image = bytearray()
+    try:
+        async for chunk in request.stream():
+            if len(image) + len(chunk) > MAX_COVER_BYTES:
+                raise HTTPException(413, "Choose an image no larger than 5 MB.")
+            image.extend(chunk)
+    except ClientDisconnect:
+        raise HTTPException(400, "The upload was interrupted. Try again.") from None
+
+    return {"url": await run_in_threadpool(upload_cover_image, bytes(image), credentials)}
 
 
 @admin_router.get("", response_model=list[AdminBlogPostSummary])

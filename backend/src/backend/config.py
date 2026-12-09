@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     admin_username: Optional[str] = None
     admin_password: Optional[str] = None
     jwt_secret_key: Optional[str] = None
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: SecretStr = SecretStr("")
+    cloudinary_api_secret: SecretStr = SecretStr("")
     # Public POST /chat is only registered when this is true (off until the chatbot is hardened).
     chat_enabled: bool = False
     # Behind Railway's edge proxy: take the client IP from the right-most X-Forwarded-For entry

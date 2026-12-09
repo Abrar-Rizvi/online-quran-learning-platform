@@ -404,18 +404,20 @@ const BLOG_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export async function fetchBlogPosts({
   limit,
   offset,
+  fresh = false,
 }: {
   limit: number;
   offset: number;
+  fresh?: boolean;
 }): Promise<BlogResult<BlogPostPage>> {
   const params = new URLSearchParams({
     limit: String(Math.min(50, Math.max(1, Math.trunc(limit)))),
     offset: String(Math.max(0, Math.trunc(offset))),
   });
   try {
-    const res = await fetch(`${SERVER_BASE_URL}/blog?${params}`, {
-      next: { revalidate: BLOG_REVALIDATE_SECONDS, tags: [BLOG_CACHE_TAG] },
-    });
+    const res = await fetch(`${SERVER_BASE_URL}/blog?${params}`, fresh
+      ? { cache: "no-store" }
+      : { next: { revalidate: BLOG_REVALIDATE_SECONDS, tags: [BLOG_CACHE_TAG] } });
     if (!res.ok) return { ok: false, notFound: false };
     return { ok: true, data: (await res.json()) as BlogPostPage };
   } catch (err) {
@@ -433,9 +435,8 @@ export async function fetchBlogPosts({
 export async function fetchBlogPost(slug: string): Promise<BlogResult<BlogPostDetail>> {
   if (!BLOG_SLUG_RE.test(slug) || slug.length > 200) return { ok: false, notFound: true };
   try {
-    const res = await fetch(`${SERVER_BASE_URL}/blog/${slug}`, {
-      next: { revalidate: BLOG_REVALIDATE_SECONDS, tags: [BLOG_CACHE_TAG] },
-    });
+    // The article and its metadata share this read and need the latest published cover.
+    const res = await fetch(`${SERVER_BASE_URL}/blog/${slug}`, { cache: "no-store" });
     if (res.status === 404) return { ok: false, notFound: true };
     if (!res.ok) return { ok: false, notFound: false };
     return { ok: true, data: (await res.json()) as BlogPostDetail };

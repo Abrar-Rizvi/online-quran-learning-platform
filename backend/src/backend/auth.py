@@ -75,6 +75,7 @@ def create_access_token(
     *,
     role: str = AdminRole.OWNER.value,
     user_id: Optional[int] = None,
+    audience: str | None = None,
 ) -> str:
     """Create a signed JWT for an admin with a short expiration.
 
@@ -100,16 +101,18 @@ def create_access_token(
     }
     if user_id is not None:
         payload["uid"] = user_id
+    if audience is not None:
+        payload["aud"] = audience
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict:
+def decode_access_token(token: str, *, audience: str | None = None) -> dict:
     """Decode and validate a JWT, raising 401 if invalid or expired."""
     try:
         if not settings.jwt_secret_key:
             raise jwt.PyJWTError("JWT signing is not configured.")
         return jwt.decode(
-            token, settings.jwt_secret_key, algorithms=[ALGORITHM]
+            token, settings.jwt_secret_key, algorithms=[ALGORITHM], audience=audience
         )
     except jwt.ExpiredSignatureError as exc:
         raise HTTPException(
@@ -152,6 +155,15 @@ def get_current_admin(
     are re-checked against ``admin_users`` on every request so deactivation
     takes effect immediately even with a still-valid token.
     """
+    return _authenticate_admin(credentials, session)
+
+
+def _authenticate_admin(
+    credentials: HTTPAuthorizationCredentials | None,
+    session: Session,
+    *,
+    audience: str | None = None,
+) -> AdminPrincipal:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -159,7 +171,7 @@ def get_current_admin(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    payload = decode_access_token(credentials.credentials)
+    payload = decode_access_token(credentials.credentials, audience=audience)
     username = payload.get("sub")
     if not username:
         raise HTTPException(
@@ -186,7 +198,7 @@ def get_current_admin(
     )
 
 
-def require_roles(*roles: str):
+def require_roles(*roles: str, audience: str | None = None):
     """Dependency factory: 403 unless the current admin holds one of ``roles``.
 
     Applied at the router level for owner-only /admin routes (fail-closed
@@ -195,9 +207,15 @@ def require_roles(*roles: str):
 
     allowed = set(roles)
 
-    def _require(
-        principal: AdminPrincipal = Depends(get_current_admin),
+    def _scoped_admin(
+        credentials: HTTPAuthorizationCredentials | None = Depends(_security),
+        session: Session = Depends(get_session),
     ) -> AdminPrincipal:
+        return _authenticate_admin(credentials, session, audience=audience)
+
+    admin_dependency = get_current_admin if audience is None else _scoped_admin
+
+    def _require(principal: AdminPrincipal = Depends(admin_dependency)) -> AdminPrincipal:
         if principal.role not in allowed:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

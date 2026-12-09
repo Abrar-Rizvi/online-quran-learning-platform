@@ -3,7 +3,7 @@ API Information
 
 This file documents every API endpoint currently implemented in the backend
 (FastAPI + SQLModel). It is for reference only; it does not affect the code.
-Total number of implemented APIs: 45 (44 registered while CHAT_ENABLED is
+Total number of implemented APIs: 52 (51 registered while CHAT_ENABLED is
 false, which is the default)
 
 Authentication
@@ -13,6 +13,9 @@ calling POST /auth/login with the configured admin credentials and send it
 as:
 
     Authorization: Bearer <access_token>
+
+The blog image upload uses a separate short-lived bearer token issued by
+POST /admin/blog/cover-image/token.
 
 Requests without a valid token return 401. Each /admin endpoint is
 restricted by role: most are owner-only; /admin/me, /admin/blog,
@@ -920,7 +923,7 @@ Role: owner or seo_editor.
 
 ---
 
-44. Endpoint: GET /admin/fee-plans
+49. Endpoint: GET /admin/fee-plans
 
 Returns one entry per days_per_week with fee (decimal string), currency,
 is_active, course_plan_count, enrollment_count across all statuses, and
@@ -931,7 +934,7 @@ Auth: owner only (seo_editor gets 403).
 
 ---
 
-45. Endpoint: PATCH /admin/fee-plans/{days_per_week}
+50. Endpoint: PATCH /admin/fee-plans/{days_per_week}
 
 Updates fee and/or is_active for every course plan in the schedule and records
 before/after values in the Activity log in the same transaction. The response
@@ -941,3 +944,26 @@ have at most two decimal places. Returns 400 if hiding leaves no visible plan,
 enrollments keep their fee, currency, and plan when either setting changes.
 
 Auth: owner only (seo_editor gets 403).
+
+---
+
+51. Endpoint: POST /admin/blog/cover-image/token
+
+Returns {"token": "..."} for an authenticated owner or seo_editor. This token
+is valid for two minutes and only authorizes POST /admin/blog/cover-image.
+Returns 503 if the backend Cloudinary settings are missing.
+Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and
+CLOUDINARY_API_SECRET on the backend. The key must have permission to
+upload to the blog-images folder.
+
+---
+
+52. Endpoint: POST /admin/blog/cover-image
+
+Send the image bytes as application/octet-stream with the upload token in the
+Authorization header. Validates and decodes JPEG, PNG and WebP files up to
+5 MiB (5,242,880 bytes), then uploads to the Cloudinary blog-images folder.
+Returns 201 with {"url": "https://..."} for use in cover_image_url. Uploading
+does not create or update a blog post. Returns 413 for oversized uploads, 415
+for invalid or unsupported files, 422 for excessive decoded image size, and
+502 if the image provider is unavailable or rejects the upload.

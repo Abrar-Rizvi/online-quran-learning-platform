@@ -32,6 +32,7 @@ import { ConfirmDialog } from "../ui/confirm-dialog";
 import { SectionTitle } from "../ui/detail-list";
 import { useToast } from "../ui/toast";
 import { ContentEditor } from "./content-editor";
+import { CoverImageUpload } from "./cover-image-upload";
 import { DELETE_CONFIRM, POST_TOASTS, UNPUBLISH_CONFIRM } from "./post-mutations";
 
 type Field = "title" | "slug" | "excerpt" | "content" | "coverImageUrl";
@@ -161,6 +162,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Errors>({});
   const [running, setRunning] = useState<Action | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<"unpublish" | "delete" | "discard" | null>(null);
   const leaving = useRef(false);
@@ -182,7 +184,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
 
   // Native "Leave site?" prompt on reload/close while there are unsaved changes.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !uploading) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (leaving.current) return;
       e.preventDefault();
@@ -190,7 +192,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  }, [dirty, uploading]);
 
   // Fields are read-only while saving; a server-side field error is focused afterwards.
   useEffect(() => {
@@ -254,6 +256,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
   }
 
   function save(action: Exclude<Action, "delete">) {
+    if (uploading) return;
     // Unpublishing with no edits needs no validation (nothing but the status is sent).
     const needsCheck = isNew || action !== "unpublish" || Object.keys(changes).length > 0;
     if (needsCheck && !check()) return;
@@ -316,7 +319,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
         <Link
           href="/admin/blog"
           onClick={(e) => {
-            if (dirty && !pending) {
+            if ((dirty || uploading) && !pending) {
               e.preventDefault();
               setConfirm("discard");
             }
@@ -415,7 +418,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {post?.status === "published" ? (
                 <>
-                  <Button className="h-11" onClick={() => save("update")} loading={running === "update"} disabled={pending || !dirty}>
+                  <Button className="h-11" onClick={() => save("update")} loading={running === "update"} disabled={pending || uploading || !dirty}>
                     Update
                   </Button>
                   <Button
@@ -426,7 +429,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
                       if (!needsCheck || check()) setConfirm("unpublish");
                     }}
                     loading={running === "unpublish"}
-                    disabled={pending}
+                    disabled={pending || uploading}
                   >
                     Unpublish
                   </Button>
@@ -438,11 +441,11 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
                     className="h-11"
                     onClick={() => save("draft")}
                     loading={running === "draft"}
-                    disabled={pending || (!isNew && !dirty)}
+                    disabled={pending || uploading || (!isNew && !dirty)}
                   >
                     Save draft
                   </Button>
-                  <Button className="h-11" onClick={() => save("publish")} loading={running === "publish"} disabled={pending}>
+                  <Button className="h-11" onClick={() => save("publish")} loading={running === "publish"} disabled={pending || uploading}>
                     Publish
                   </Button>
                 </>
@@ -529,26 +532,30 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
               </div>
             </FormField>
 
-            <FormField label="Cover image link" htmlFor={ids.coverImageUrl} error={errors.coverImageUrl}>
-              <input
-                id={ids.coverImageUrl}
-                type="url"
-                inputMode="url"
-                value={values.coverImageUrl}
-                onChange={(e) => set("coverImageUrl")(e.target.value)}
-                readOnly={pending}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="https://"
-                aria-invalid={errors.coverImageUrl ? true : undefined}
-                aria-describedby={ids.coverHint}
-                className={cn(inputClasses, errors.coverImageUrl && "border-[var(--error)]")}
-              />
-              <p id={ids.coverHint} className="mt-1.5 text-xs text-[var(--text-muted)]">
-                Optional. Paste an image link. Image upload comes later.
-              </p>
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-sm font-semibold text-[var(--text)]">Cover image</legend>
+              <CoverImageUpload disabled={pending} onUploading={setUploading} onSuccess={set("coverImageUrl")} />
+              <FormField label="Cover image link" htmlFor={ids.coverImageUrl} error={errors.coverImageUrl}>
+                <input
+                  id={ids.coverImageUrl}
+                  type="url"
+                  inputMode="url"
+                  value={values.coverImageUrl}
+                  onChange={(e) => set("coverImageUrl")(e.target.value)}
+                  readOnly={pending || uploading}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="https://"
+                  aria-invalid={errors.coverImageUrl ? true : undefined}
+                  aria-describedby={ids.coverHint}
+                  className={cn(inputClasses, errors.coverImageUrl && "border-[var(--error)]")}
+                />
+                <p id={ids.coverHint} className="mt-1.5 text-xs text-[var(--text-muted)]">
+                  Optional. You can also paste a direct image link.
+                </p>
+              </FormField>
               {isHttpUrl(coverValue) && <CoverPreview key={coverValue} url={coverValue} alt={values.title.trim() || "Cover image"} />}
-            </FormField>
+            </fieldset>
 
             <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-md)] bg-[var(--surface-alt)] px-4 py-3 text-sm">
               <div>
@@ -570,7 +577,7 @@ export function PostEditor({ post: initialPost }: { post: EditorPost | null }) {
                 className={cn("h-11 w-full", dangerOutline)}
                 onClick={() => setConfirm("delete")}
                 loading={running === "delete"}
-                disabled={pending}
+                disabled={pending || uploading}
               >
                 Delete post
               </Button>
