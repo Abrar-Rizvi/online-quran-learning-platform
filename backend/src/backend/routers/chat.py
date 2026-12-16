@@ -157,7 +157,7 @@ def chat(
             # Exhausted MAX_TOOL_ROUNDS without a final reply.
             final_reply = (
                 "I'm having trouble finishing my answer. Could you please "
-                "ask again or contact us on WhatsApp for help?"
+                f"ask again or contact us on WhatsApp at {settings.whatsapp_link} for help?"
             )
     except groq.GroqError as exc:
         session.rollback()

@@ -177,24 +177,8 @@ def get_registration_link() -> str:
 
 
 def route_to_whatsapp(reason: str) -> str:
-    """Return the WhatsApp contact link together with the given reason.
-
-    Reads ``WHATSAPP_LINK`` from settings. When the link is not set, tells
-    the visitor WhatsApp support is being set up and will be available soon.
-    """
-    link = settings.whatsapp_link
-    if link:
-        return json.dumps(
-            {
-                "reason": reason,
-                "whatsapp_link": link,
-            }
-        )
-    return (
-        "Our WhatsApp contact is being set up and will be available soon. "
-        "Please share the visitor's question and reassure them we will be "
-        f"in touch shortly. (Reason: {reason})"
-    )
+    """Return the admissions WhatsApp link and the reason for the referral."""
+    return json.dumps({"reason": reason, "whatsapp_link": settings.whatsapp_link})
 
 
 TOOLS: list[dict] = [

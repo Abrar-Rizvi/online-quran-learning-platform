@@ -3,6 +3,8 @@ from typing import Optional
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_WHATSAPP_LINK = "https://wa.me/923022973566"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -14,7 +16,7 @@ class Settings(BaseSettings):
     groq_api_key: Optional[str] = None
     groq_model: str = "llama-3.3-70b-versatile"
     registration_form_url: Optional[str] = None
-    whatsapp_link: Optional[str] = None
+    whatsapp_link: str = DEFAULT_WHATSAPP_LINK
     admin_username: Optional[str] = None
     admin_password: Optional[str] = None
     jwt_secret_key: Optional[str] = None
@@ -29,6 +31,11 @@ class Settings(BaseSettings):
     # "development" shows /docs and allows http://localhost:3000; anything else — including
     # unset — is treated as "production" (secure by default).
     app_env: str = "production"
+
+    @field_validator("whatsapp_link", mode="before")
+    @classmethod
+    def _normalize_whatsapp_link(cls, value: str | None) -> str:
+        return (value or "").strip() or DEFAULT_WHATSAPP_LINK
 
     @field_validator("app_env", mode="before")
     @classmethod

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion, type Transition } from "fram
 import { Button } from "@/components/ui";
 import { CHAT_MAX_LENGTH, detectReplyActions, type ChatErrorKind } from "@/lib/chat";
 import { duration, easing } from "@/lib/motion";
-import { ACADEMY_WHATSAPP_URL } from "@/lib/site-config";
+import { ADMISSIONS_WHATSAPP_URL } from "@/lib/admissions-contact";
 import { cn } from "@/lib/utils";
 import { ChatReply } from "./chat-reply";
 import { useChatSession, type ChatEntry } from "./use-chat-session";
@@ -154,7 +154,7 @@ function EntryView({
           {entry.kind !== "invalid" && (
             <div className="flex flex-wrap gap-2">
               {(entry.kind === "unavailable" || entry.kind === "not-found" || entry.kind === "busy") && (
-                <WhatsAppButton href={ACADEMY_WHATSAPP_URL} />
+                <WhatsAppButton href={ADMISSIONS_WHATSAPP_URL} />
               )}
               <Button variant="secondary" size="sm" className={actionButton} disabled={pending} onClick={() => onRetry(entry)}>
                 Try again
@@ -453,7 +453,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
             <p className="mt-2 text-xs leading-snug text-[var(--text-muted)]">
               AI assistant — answers may not be perfect. For anything important,{" "}
               <a
-                href={ACADEMY_WHATSAPP_URL}
+                href={ADMISSIONS_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-[var(--green-700)] underline underline-offset-2 hover:text-[var(--green-800)]"

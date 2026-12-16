@@ -548,10 +548,19 @@ body.menu-open {
   overflow: hidden;
 }
 
+body.menu-open .floating-whatsapp,
+body:has(main form:focus-within) .floating-whatsapp {
+  display: none;
+}
+
 /* Admissions chat: only the phone full-screen sheet locks the page (components/chat/chat-panel.tsx). */
 @media (max-width: 639px) {
   body.chat-open {
     overflow: hidden;
+  }
+
+  body.chat-open .floating-whatsapp {
+    display: none;
   }
 }
 
