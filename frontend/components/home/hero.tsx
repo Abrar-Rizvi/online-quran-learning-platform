@@ -5,9 +5,9 @@ import { HeroFadeIn } from "./hero-entrance";
 
 const HERO = {
   eyebrow: "Live one-to-one online Quran classes",
-  headingLead: "Learn Quran Online from the Comfort of Your Home ",
+  headingLead: "Online Quran Classes for Kids and Adults at Home ",
   headingAccent: "in the US",
-  lede: "Private classes for kids and adults with male and female teachers, scheduled in your own US time zone.",
+  lede: "Learn Quran online in private 1-on-1 classes with male and female tutors, set in your own US time zone.",
   primaryCta: { label: "Book free trial", href: "/book-free-trial" },
   secondaryCta: { label: "Browse courses", href: "/courses" },
   trustItems: [

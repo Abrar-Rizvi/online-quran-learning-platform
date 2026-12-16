@@ -8,6 +8,9 @@ import { AcademyHighlights } from "@/components/home/academy-highlights";
 import { FinalCta } from "@/components/home/final-cta";
 
 export const metadata: Metadata = {
+  title: { absolute: "Online Quran Classes USA | Live 1-on-1 for Kids & Adults" },
+  description:
+    "Learn Quran online with qualified male and female tutors. Live 1-on-1 Quran classes for kids and adults in every US time zone. Free trial",
   alternates: { canonical: "/" },
 };
 

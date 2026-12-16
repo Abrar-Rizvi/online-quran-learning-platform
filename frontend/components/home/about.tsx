@@ -6,13 +6,13 @@ import { ImageReveal } from "./about-entrance";
 const ABOUT = {
   sectionLabel: "About the academy",
   eyebrow: "Learn Quran Online, From Anywhere",
-  heading: "Authentic Islamic Education With Personal Attention",
+  heading: "Online Quran Academy for Kids and Adults in USA",
   intro:
-    "Adan Online Academy is an online Quran learning institute based in the United States, offering quality Quran and Islamic education to students throughout the US and around the world. Our goal is to make learning the Quran simple, accessible, and comfortable for students and families of all ages.",
+    "Adan Online Academy is a US-based online Quran academy offering online Quran classes in the USA for kids and adults. With 11+ years of experience and 70+ qualified online Quran teachers, we help families learn Quran online in a way that is simple, accessible, and comfortable.",
   features: [
-    "Qualified & Dedicated Quran Teachers",
-    "Personalized One-to-One Live Classes",
-    "Comfortable & Child-Friendly Learning Environment",
+    "Qualified Male & Female Online Quran Tutors",
+    "Live One-to-One Online Quran Classes",
+    "Learn Quran Online in a Safe, Friendly Space",
   ],
   stats: [
     { value: "1000+", label: "Happy Students" },
@@ -22,8 +22,8 @@ const ABOUT = {
   ],
   missionHeading: "Our Mission",
   missionParagraphs: [
-    "At Adan Online Academy, our mission is to make Quran learning accessible, flexible, and affordable for Muslim families everywhere. We aim to help students build a stronger connection with the Quran through personalized instruction, supportive teachers, and lessons designed around each student’s individual learning needs.",
-    "We bring together authentic Islamic teachings and modern online learning, allowing students to receive quality Quran education from the comfort and privacy of their own homes—whether they live in the United States or anywhere else in the world. With one-to-one live lessons, every student receives focused guidance and the opportunity to learn at a comfortable pace.",
+    "At Adan Online Academy, our mission is to make online Quran classes in the USA accessible, flexible, and affordable for Muslim families. We help kids and adults build a stronger connection with the Quran through one-to-one lessons with a qualified online Quran tutor, planned around each student's goals and learning needs.",
+    "As an online Quran academy, we bring together authentic Islamic teaching and modern technology, so students can learn Quran online from the comfort and privacy of home, wherever they live in the United States. With a dedicated online Quran teacher in every live lesson, each student gets focused guidance and learns at a comfortable pace.",
   ],
 } as const;
 
