@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { adminFetch } from "./admin-api";
 import { SEO_EDITOR_ROLE } from "./admin-role";
+import type { PlanSchedule } from "./plans";
 
 /** Response shapes of the admin endpoints (see backend/api_information.txt). */
 
@@ -32,11 +33,10 @@ export interface AdminSummary {
   by_status: Record<EnrollmentStatusValue, number>;
 }
 
-export interface AdminEnrollment {
+export interface AdminEnrollment extends PlanSchedule {
   id: number;
   student: { id: number; name: string; email: string; registration_no: string; whatsapp?: string | null };
   course_name: string;
-  days_per_week: number;
   /** Decimal string, e.g. "30.00". */
   fee: string;
   currency: string;

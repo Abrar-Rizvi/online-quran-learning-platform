@@ -5,6 +5,7 @@ import { EnrollmentForm } from "@/components/enroll/enrollment-form";
 import { findCourseBySlug, findNooraniQaidaCourse, getPublicCourses, LEGACY_QAIDA_SLUG } from "@/lib/courses";
 import { getPublicRedirect } from "@/lib/public-redirects";
 import { pageMetadata } from "@/lib/seo";
+import { parsePlanKey } from "@/lib/plans";
 
 export const metadata: Metadata = pageMetadata({
   title: "Enroll",
@@ -14,11 +15,11 @@ export const metadata: Metadata = pageMetadata({
 });
 
 interface EnrollPageProps {
-  searchParams: Promise<{ course?: string | string[] }>;
+  searchParams: Promise<{ course?: string | string[]; plan?: string | string[] }>;
 }
 
 export default async function EnrollPage({ searchParams }: EnrollPageProps) {
-  const { course } = await searchParams;
+  const { course, plan } = await searchParams;
   const slug = typeof course === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(course)
     ? course
     : undefined;
@@ -46,7 +47,7 @@ export default async function EnrollPage({ searchParams }: EnrollPageProps) {
               <WhatsNextPanel />
             </Reveal>
             <Reveal delay={0.06}>
-              <EnrollmentForm courses={courses} initialCourseId={initialCourse?.id} />
+              <EnrollmentForm courses={courses} initialCourseId={initialCourse?.id} initialPlanKey={parsePlanKey(plan)} />
             </Reveal>
           </div>
         </Container>

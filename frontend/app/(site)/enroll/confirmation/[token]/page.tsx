@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, Button, Container, Reveal, WhatsAppCtaCard } from "@/components/ui";
 import { formatPrice } from "@/components/courses/pricing-card";
 import { ENROLLMENT_NEXT_STEPS } from "@/components/enroll/whats-next-panel";
-import { classesPerMonth, getScheduleLabel } from "@/lib/courses";
+import { classesPerMonth, planLabel, scheduleLabel } from "@/lib/plans";
 import { formatPreferredTime, getEnrollmentStatusLabel } from "@/lib/enrollment";
 import { fetchCoursesOrThrow, fetchEnrollmentByToken } from "@/lib/api";
 
@@ -87,7 +87,7 @@ export default async function EnrollmentConfirmationPage({ params }: Confirmatio
               {course?.name ?? "Your course"}
             </h2>
             <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-              {getScheduleLabel(plan.days_per_week)} · 30 minutes a class
+              <strong>{planLabel(plan)}</strong> · {plan.plan_type === "weekend" && `${scheduleLabel(plan)} · `}30 minutes a class
             </p>
 
             <p className="mt-4 flex items-baseline gap-1.5">
@@ -101,7 +101,7 @@ export default async function EnrollmentConfirmationPage({ params }: Confirmatio
               <span className="text-sm font-medium text-[var(--text-muted)]">/ Per Month</span>
             </p>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
-              {classesPerMonth(plan.days_per_week)} classes a month
+              {classesPerMonth(plan)} classes a month
             </p>
 
             <hr className="my-6 border-[var(--border)]" />

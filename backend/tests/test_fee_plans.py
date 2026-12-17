@@ -11,7 +11,8 @@ from backend.agent.tools import get_course_fee
 from backend.auth import create_access_token
 from backend.db import get_session
 from backend.main import app
-from backend.models import AuditLog, CoursePlan, Student
+from backend.models import AuditLog, Course, CoursePlan, Student
+from backend.update_course_plans import PLANS
 from tests.base import test_engine
 
 
@@ -29,18 +30,29 @@ class FeePlanTests(unittest.TestCase):
         self.connection = connection
         self.addCleanup(app.dependency_overrides.__setitem__, get_session, app.dependency_overrides[get_session])
         app.dependency_overrides[get_session] = session_override
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            for _ in range(2):
+                slug = f"fee-test-{uuid4().hex}"
+                course = Course(name=slug, slug=slug)
+                session.add(course)
+                session.flush()
+                session.add_all([
+                    CoursePlan(course_id=course.id, days_per_week=days, plan_type=plan_type, fee=fee)
+                    for days, plan_type, fee in PLANS
+                ])
+            session.commit()
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
         self.owner = {"Authorization": f"Bearer {create_access_token('Fee tests')}"}
         self.editor = {"Authorization": f"Bearer {create_access_token('Fee tests', role='seo_editor')}"}
 
-    def change(self, days, **body):
-        return self.client.patch(f"/admin/fee-plans/{days}", headers=self.owner, json=body)
+    def change(self, days, plan_type="standard", **body):
+        return self.client.patch(f"/admin/fee-plans/{days}/{plan_type}", headers=self.owner, json=body)
 
     def groups(self):
         response = self.client.get("/admin/fee-plans", headers=self.owner)
         self.assertEqual(response.status_code, 200)
-        return {row["days_per_week"]: row for row in response.json()}
+        return {(row["days_per_week"], row["plan_type"]): row for row in response.json()}
 
     def enroll(self, plan_id, price_version=None):
         identifier = uuid4().hex
@@ -91,8 +103,8 @@ class FeePlanTests(unittest.TestCase):
         with Session(self.connection) as session:
             audit = session.exec(select(AuditLog).where(AuditLog.action == "fee_plan.update")).one()
             self.assertEqual(audit.actor_name, "Fee tests")
-            self.assertEqual(audit.entity_id, "5")
-            self.assertEqual(audit.before, {"days_per_week": 5, "fee": str(original_fee), "currency": plan["currency"], "is_active": True})
+            self.assertEqual(audit.entity_id, "5-standard")
+            self.assertEqual(audit.before, {"days_per_week": 5, "plan_type": "standard", "fee": str(original_fee), "currency": plan["currency"], "is_active": True})
             self.assertEqual(audit.after, {**audit.before, "fee": str(new_fee)})
 
         latest_plan = next(row for row in actual_catalog if row["id"] == plan["id"])
@@ -113,6 +125,7 @@ class FeePlanTests(unittest.TestCase):
         self.assertEqual(confirmation["currency"], plan["currency"])
         self.assertEqual(Decimal(confirmation["course_plan"]["fee"]), new_fee)
         self.assertEqual(confirmation["course_plan"]["course_id"], plan["course_id"])
+        self.assertEqual(confirmation["course_plan"]["plan_type"], "standard")
 
     def test_hidden_plans_are_excluded_everywhere_and_last_hide_is_refused(self):
         plan = next(row for row in self.catalog() if row["days_per_week"] == 5)
@@ -127,26 +140,53 @@ class FeePlanTests(unittest.TestCase):
         self.assertEqual(rejected.status_code, 400)
         self.assertIn("no longer available", rejected.json()["detail"])
         self.assertEqual(self.change(2, is_active=False).status_code, 200)
+        self.assertEqual(self.change(2, "weekend", is_active=False).status_code, 200)
+        self.assertEqual(self.change(4, is_active=False).status_code, 200)
+        self.assertEqual(self.change(6, is_active=False).status_code, 200)
         refused = self.change(3, is_active=False, fee="50.00")
         self.assertEqual(refused.status_code, 400)
         self.assertIn("at least one", refused.json()["detail"])
         self.assertEqual({row["days_per_week"] for row in self.catalog()}, {3})
-        self.assertEqual(Decimal(self.groups()[3]["fee"]), Decimal("45.00"))
+        self.assertEqual(Decimal(self.groups()[(3, "standard")]["fee"]), Decimal("46.00"))
+
+    def test_two_day_plans_have_independent_price_visibility_and_labels(self):
+        standard = next(row for row in self.catalog() if (row["days_per_week"], row["plan_type"]) == (2, "standard"))
+        course_id = standard["course_id"]
+        weekend = next(row for row in self.catalog() if row["course_id"] == course_id and row["plan_type"] == "weekend")
+        self.assertEqual(weekend["days_per_week"], 2)
+        self.assertNotEqual(standard["id"], weekend["id"])
+        course = self.client.get(f"/courses/{course_id}").json()
+        with patch("backend.agent.tools.engine", self.connection):
+            plans = json.loads(get_course_fee(course["name"]))["plans"]
+        self.assertEqual([(p["plan_label"], p["monthly_fee"]) for p in plans if p["days_per_week"] == 2], [
+            ("2 Days a Week", 35), ("Weekend Plan", 45),
+        ])
+
+        result = self.change(2, "weekend", fee="48.00", is_active=False)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertIn(standard, self.catalog())
+        self.assertNotIn(weekend["id"], {row["id"] for row in self.catalog()})
+        course = self.client.get(f"/courses/{course_id}").json()
+        self.assertNotIn(weekend["id"], {row["id"] for row in course["course_plans"]})
+        with patch("backend.agent.tools.engine", self.connection):
+            plans = json.loads(get_course_fee(course["name"]))["plans"]
+        self.assertNotIn("weekend", {row["plan_type"] for row in plans})
 
     def test_reports_mixed_values_and_changes_only_supplied_fields(self):
         before = self.groups()
         with Session(self.connection, join_transaction_mode="create_savepoint") as session:
-            plan = session.exec(select(CoursePlan).where(CoursePlan.days_per_week == 2).limit(1)).one()
+            plan = session.exec(select(CoursePlan).where(CoursePlan.days_per_week == 2, CoursePlan.plan_type == "standard").limit(1)).one()
             plan.fee = Decimal("33.00")
             plan.is_active = False
             session.commit()
-        mixed = self.groups()[2]
+        key = (2, "standard")
+        mixed = self.groups()[key]
         self.assertTrue(mixed["inconsistent"])
         self.assertIsNone(mixed["fee"])
         self.assertIsNone(mixed["is_active"])
-        fee_only = self.change(2, fee=before[2]["fee"])
+        fee_only = self.change(2, fee=before[key]["fee"])
         self.assertEqual(fee_only.status_code, 200)
-        self.assertEqual(fee_only.json()["fee"], before[2]["fee"])
+        self.assertEqual(fee_only.json()["fee"], before[key]["fee"])
         self.assertIsNone(fee_only.json()["is_active"])
         self.assertTrue(fee_only.json()["inconsistent"])
         self.assertFalse(self.change(2, is_active=True).json()["inconsistent"])
@@ -154,8 +194,9 @@ class FeePlanTests(unittest.TestCase):
 
     def test_owner_only_and_invalid_updates(self):
         self.assertEqual(self.client.get("/admin/fee-plans", headers=self.editor).status_code, 403)
-        self.assertEqual(self.client.patch("/admin/fee-plans/5", headers=self.editor, json={"fee": "70"}).status_code, 403)
-        self.assertEqual(self.change(4, fee="20").status_code, 404)
+        self.assertEqual(self.client.patch("/admin/fee-plans/5/standard", headers=self.editor, json={"fee": "70"}).status_code, 403)
+        self.assertEqual(self.change(7, fee="20").status_code, 404)
+        self.assertEqual(self.change(2, "unknown", fee="20").status_code, 422)
         before = self.groups()
         for body in ({}, {"fee": None}, {"is_active": None}, {"fee": "0"}, {"fee": "-1"},
                      {"fee": "10000.01"}, {"fee": "1.234"}, {"fee": "1.000"}, {"fee": "NaN"}, {"currency": "USD"}):

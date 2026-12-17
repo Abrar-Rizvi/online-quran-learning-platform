@@ -10,6 +10,7 @@ from ..audit import write_audit
 from ..auth import AdminPrincipal, get_current_admin, require_roles
 from ..db import get_session
 from ..models import CoursePlan, Enrollment
+from ..models.course_plan import PlanType
 from ..schemas.admin_fee_plan import AdminFeePlanRead, AdminFeePlanUpdate
 
 router = APIRouter(
@@ -38,6 +39,7 @@ def _audit_values(plans: list[CoursePlan]) -> dict:
     fees, currencies, visibility = _values(plans)
     return {
         "days_per_week": plans[0].days_per_week,
+        "plan_type": plans[0].plan_type,
         "fee": f"{fee:.2f}" if (fee := _uniform(fees.values())) is not None else {
             plan_id: f"{value:.2f}" for plan_id, value in fees.items()
         },
@@ -46,28 +48,29 @@ def _audit_values(plans: list[CoursePlan]) -> dict:
     }
 
 
-def _summaries(session: Session, days_per_week: int | None = None) -> list[AdminFeePlanRead]:
+def _summaries(session: Session, key: tuple[int, PlanType] | None = None) -> list[AdminFeePlanRead]:
     query = (
         select(CoursePlan, func.count(Enrollment.id))
         .outerjoin(Enrollment, Enrollment.course_plan_id == CoursePlan.id)
         .group_by(CoursePlan.id)
-        .order_by(CoursePlan.days_per_week, CoursePlan.id)
+        .order_by(CoursePlan.plan_type, CoursePlan.days_per_week, CoursePlan.id)
     )
-    if days_per_week is not None:
-        query = query.where(CoursePlan.days_per_week == days_per_week)
+    if key is not None:
+        query = query.where(CoursePlan.days_per_week == key[0], CoursePlan.plan_type == key[1])
 
-    by_days: dict[int, list[tuple[CoursePlan, int]]] = defaultdict(list)
+    groups: dict[tuple[int, PlanType], list[tuple[CoursePlan, int]]] = defaultdict(list)
     for plan, enrollment_count in session.exec(query):
-        by_days[plan.days_per_week].append((plan, enrollment_count))
+        groups[(plan.days_per_week, plan.plan_type)].append((plan, enrollment_count))
 
     summaries = []
-    for days, rows in by_days.items():
+    for (days, plan_type), rows in groups.items():
         fees, currencies, visibility = _values([plan for plan, _ in rows])
         fee = _uniform(fees.values())
         currency = _uniform(currencies.values())
         active = _uniform(visibility.values())
         summaries.append(AdminFeePlanRead(
             days_per_week=days,
+            plan_type=plan_type,
             fee=fee,
             currency=currency,
             is_active=active,
@@ -83,9 +86,10 @@ def list_fee_plans(session: Session = Depends(get_session)) -> list[AdminFeePlan
     return _summaries(session)
 
 
-@router.patch("/{days_per_week}", response_model=AdminFeePlanRead)
+@router.patch("/{days_per_week}/{plan_type}", response_model=AdminFeePlanRead)
 def update_fee_plan(
     days_per_week: int,
+    plan_type: PlanType,
     payload: AdminFeePlanUpdate,
     request: Request,
     principal: AdminPrincipal = Depends(get_current_admin),
@@ -93,11 +97,12 @@ def update_fee_plan(
 ) -> AdminFeePlanRead:
     # Serialize edits across schedules so concurrent hides cannot both remove the last plan.
     plans = session.exec(select(CoursePlan).order_by(CoursePlan.id).with_for_update()).all()
-    selected = [plan for plan in plans if plan.days_per_week == days_per_week]
+    key = (days_per_week, plan_type)
+    selected = [plan for plan in plans if (plan.days_per_week, plan.plan_type) == key]
     if not selected:
         raise HTTPException(status_code=404, detail="No course plans use this schedule")
     if payload.is_active is False and not any(
-        plan.is_active for plan in plans if plan.days_per_week != days_per_week
+        plan.is_active for plan in plans if (plan.days_per_week, plan.plan_type) != key
     ):
         raise HTTPException(status_code=400, detail="Keep at least one plan visible on the website.")
 
@@ -108,8 +113,8 @@ def update_fee_plan(
 
     after = _audit_values(selected)
     if before != after:
-        write_audit(session, principal, "fee_plan.update", "fee_plan", str(days_per_week), before, after, request)
+        write_audit(session, principal, "fee_plan.update", "fee_plan", f"{days_per_week}-{plan_type}", before, after, request)
 
-    result = _summaries(session, days_per_week)[0]
+    result = _summaries(session, key)[0]
     session.commit()
     return result

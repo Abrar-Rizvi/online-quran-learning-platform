@@ -1,5 +1,7 @@
 /** Lightweight server-side API helpers. */
 
+import type { PlanSchedule } from "./plans";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 /** Cache lifetime for course/fee data — short enough that a bad entry self-heals quickly. */
@@ -20,18 +22,12 @@ export interface CourseListItem {
   image_path: string | null;
 }
 
-export interface FeePlanItem {
-  id: number;
+export interface FeePlanItem extends CoursePlanOfferItem {
   course_id: number;
-  days_per_week: number;
-  fee: string;
-  currency: string;
-  price_version: string;
 }
 
-export interface CoursePlanItem {
+export interface CoursePlanItem extends PlanSchedule {
   id: number;
-  days_per_week: number;
   fee: string;
   currency: string;
 }

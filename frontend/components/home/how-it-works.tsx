@@ -115,7 +115,7 @@ const STEPS: Step[] = [
   {
     icon: ClipboardListIcon,
     description:
-      "Pick 3 or 5 days a week — any course, same simple pricing.",
+      "Pick 2 to 6 days a week or the Weekend Plan — any course, same simple pricing.",
   },
   {
     icon: FileEditIcon,

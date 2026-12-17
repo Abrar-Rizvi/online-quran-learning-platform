@@ -10,7 +10,7 @@ const TITLE = "Recent enrollments";
 const LIMIT = 6;
 
 function planLabel(e: AdminEnrollment): string {
-  return formatPlanLabel(e.days_per_week, e.fee, e.currency);
+  return formatPlanLabel(e, e.fee, e.currency);
 }
 
 function ViewAll() {

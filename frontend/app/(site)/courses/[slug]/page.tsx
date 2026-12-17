@@ -13,16 +13,15 @@ import { COURSE_JOINING_STEPS } from "@/lib/course-joining-steps";
 import { getCourseMarkdown } from "@/lib/course-markdown";
 import { courseSearchSnippet } from "@/lib/course-seo";
 import {
-  classesPerMonth,
   findCourseBySlug,
   getCourseArtTone,
   getCourseImage,
-  getPlanCopy,
   getPublicCourses,
   isPublicCourse,
   LEGACY_QAIDA_SLUG,
   NOORANI_QAIDA_SLUG,
 } from "@/lib/courses";
+import { classesPerMonth, comparePlans, planKey, planLabel } from "@/lib/plans";
 import { courseImageAlt } from "@/lib/site-images";
 import { resolveImageAlt } from "@/lib/image-alts";
 import { getPublicImageAlts } from "@/lib/public-image-alts";
@@ -99,11 +98,12 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
   const CourseName = heading ? "p" : "h1";
   const plans = course.course_plans
     .map((plan) => ({
-      daysPerWeek: plan.days_per_week,
+      days_per_week: plan.days_per_week,
+      plan_type: plan.plan_type,
       fee: parseFloat(plan.fee),
       currency: plan.currency,
     }))
-    .sort((a, b) => a.daysPerWeek - b.daysPerWeek);
+    .sort(comparePlans);
 
   return (
     <>
@@ -185,14 +185,14 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                     label: "Plans & Fees",
                     content: plans.length ? (
                       <dl className="divide-y divide-[var(--border)]">
-                        {plans.map(({ daysPerWeek, fee, currency }) => {
-                          const { amount, symbol } = formatPrice(fee, currency);
+                        {plans.map((plan) => {
+                          const { amount, symbol } = formatPrice(plan.fee, plan.currency);
                           return (
-                            <div key={daysPerWeek} className="flex justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                            <div key={planKey(plan)} className="flex justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
                               <dt>
-                                <span className="block font-semibold">{getPlanCopy(daysPerWeek).name}</span>
+                                <span className="block font-bold">{planLabel(plan)}</span>
                                 <span className="text-sm text-[var(--text-muted)]">
-                                  {classesPerMonth(daysPerWeek)} classes per month
+                                  {classesPerMonth(plan)} classes per month
                                 </span>
                               </dt>
                               <dd className="text-right">

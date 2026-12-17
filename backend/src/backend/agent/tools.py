@@ -142,11 +142,13 @@ def get_course_fee(course_name: str) -> str:
     schedule_plans = [
         {
             "days_per_week": plan.days_per_week,
+            "plan_type": plan.plan_type,
+            "plan_label": "Weekend Plan" if plan.plan_type == "weekend" else f"{plan.days_per_week} Days a Week",
             "classes_per_month": plan.days_per_week * 4,
             "monthly_fee": float(plan.fee),
             "currency": plan.currency,
         }
-        for plan in sorted(plans, key=lambda p: p.days_per_week)
+        for plan in sorted(plans, key=lambda p: (p.plan_type, p.days_per_week))
     ]
     return json.dumps({"course": course.name, "plans": schedule_plans})
 

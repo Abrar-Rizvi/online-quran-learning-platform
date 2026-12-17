@@ -4,9 +4,12 @@ from typing import Self
 from pydantic import StrictBool, field_validator, model_validator
 from sqlmodel import Field, SQLModel
 
+from ..models.course_plan import PlanType
+
 
 class AdminFeePlanRead(SQLModel):
     days_per_week: int
+    plan_type: PlanType
     # A mixed value is reported as null instead of picking one course's setting.
     fee: Decimal | None
     currency: str | None

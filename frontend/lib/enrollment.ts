@@ -1,5 +1,5 @@
 import { formatPrice } from "@/components/courses/pricing-card";
-import { getPlanCopy } from "@/lib/courses";
+import { planLabel, type PlanSchedule } from "@/lib/plans";
 
 /** Friendly labels for `Enrollment.status`, mirroring the backend's `EnrollmentStatus` enum values. */
 export const ENROLLMENT_STATUS_LABELS: Record<string, string> = {
@@ -48,12 +48,7 @@ export function getAllowedNextStatuses(status: string): readonly EnrollmentStatu
   return isEnrollmentStatus(status) ? ENROLLMENT_STATUS_TRANSITIONS[status] : [];
 }
 
-/**
- * Compact plan label for admin lists: "Weekend · $32", "3 days/week · $45".
- * The 2-day plan's name comes from the same PLAN_COPY the public pricing cards use.
- */
-export function formatPlanLabel(daysPerWeek: number, fee: number | string, currency: string): string {
-  const name = daysPerWeek === 2 ? getPlanCopy(2).name : `${daysPerWeek} days/week`;
+export function formatPlanLabel(plan: PlanSchedule, fee: number | string, currency: string): string {
   const { symbol, amount } = formatPrice(typeof fee === "string" ? parseFloat(fee) : fee, currency);
-  return `${name} · ${symbol}${amount}`;
+  return `${planLabel(plan)} · ${symbol}${amount}`;
 }

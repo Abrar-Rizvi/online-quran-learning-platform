@@ -111,7 +111,7 @@ Next.js frontend course listing page (search box).
 Purpose:
 Returns CourseDetail with id, name, slug, description, category, the nullable
 image_path, meta_title, meta_description and seo_content (Markdown), and its visible
-course plans (id, days_per_week, fee, currency, price_version). An empty or null SEO field
+course plans (id, days_per_week, plan_type, fee, currency, price_version). An empty or null SEO field
 means the frontend should use its code default. This lets
 the frontend show a specific course and the pricing/plan options available
 for it. Returns 404 if the course does not exist.
@@ -126,7 +126,7 @@ the plan options and prices for the selected course).
 
 Purpose:
 Returns the visible course plans across all courses, ordered by id:
-[{"id", "course_id", "days_per_week", "fee", "currency", "price_version"}]. fee is a decimal
+[{"id", "course_id", "days_per_week", "plan_type", "fee", "currency", "price_version"}]. fee is a decimal
 serialized as a string (e.g. "30.00"). No query params, no auth.
 
 Used By:
@@ -343,7 +343,7 @@ Role: owner only (seo_editor gets 403).
 Purpose:
 Returns every enrollment (not paginated), ordered by id, with admin detail:
 [{"id", "student": {"id", "name", "email", "registration_no", "whatsapp"},
-"course_name", "days_per_week", "fee", "currency", "status", "enrolled_at",
+"course_name", "days_per_week", "plan_type", "fee", "currency", "status", "enrolled_at",
 "preferred_time"}]. fee is the enrollment's snapshotted decimal string; preferred_time is "HH:MM:SS"
 or null; registration_no is the student's "AOA-NNNN" reference. Optional
 query param `status` filters to a single status (on_trial, active,
@@ -925,7 +925,7 @@ Role: owner or seo_editor.
 
 49. Endpoint: GET /admin/fee-plans
 
-Returns one entry per days_per_week with fee (decimal string), currency,
+Returns one entry per (days_per_week, plan_type), with fee (decimal string), currency,
 is_active, course_plan_count, enrollment_count across all statuses, and
 inconsistent. Mixed fee, currency, or visibility values are null and set
 inconsistent to true.
@@ -934,7 +934,7 @@ Auth: owner only (seo_editor gets 403).
 
 ---
 
-50. Endpoint: PATCH /admin/fee-plans/{days_per_week}
+50. Endpoint: PATCH /admin/fee-plans/{days_per_week}/{plan_type}
 
 Updates fee and/or is_active for every course plan in the schedule and records
 before/after values in the Activity log in the same transaction. The response

@@ -5,6 +5,7 @@ import type { CourseListItem, FeePlanItem } from "./api";
 import { whatsappHref } from "./admin-enrollments";
 import { formatAdminDate, formatAdminDateTime, parseApiDate } from "./admin-format";
 import { formatPlanLabel } from "./enrollment";
+import { comparePlans } from "./plans";
 import { isTrialRequestStatus, normalizeEmail, type TrialRequestStatus } from "./trial-requests";
 
 export const TRIAL_REQUESTS_PATH = "/admin/trial-requests";
@@ -142,8 +143,8 @@ export function toCourseOptions(courses: CourseListItem[], fees: FeePlanItem[]):
       name: c.name,
       plans: fees
         .filter((f) => f.course_id === c.id)
-        .sort((a, b) => a.days_per_week - b.days_per_week)
-        .map((f) => ({ id: f.id, label: formatPlanLabel(f.days_per_week, f.fee, f.currency), priceVersion: f.price_version })),
+        .sort(comparePlans)
+        .map((f) => ({ id: f.id, label: formatPlanLabel(f, f.fee, f.currency), priceVersion: f.price_version })),
     }))
     .filter((c) => c.plans.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));

@@ -5,7 +5,7 @@ import { saveFeePlan } from "@/app/admin/(panel)/fees/actions";
 import { formatPrice } from "@/components/courses/pricing-card";
 import { Button, FormField } from "@/components/ui";
 import { validateMonthlyFee, type AdminFeePlan, type FeePlanChanges } from "@/lib/admin-fees";
-import { classesPerMonth, getPlanCopy } from "@/lib/courses";
+import { classesPerMonth, planLabel } from "@/lib/plans";
 import { cardClasses, WidgetTitle } from "../dashboard/widget";
 import { DetailField } from "../ui/detail-list";
 import { ConfirmDialog } from "../ui/confirm-dialog";
@@ -27,8 +27,7 @@ export function FeePlanCard({ plan }: { plan: AdminFeePlan }) {
   const [confirmation, setConfirmation] = useState<"fee" | "hide" | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const days = plan.days_per_week;
-  const label = days === 2 ? "Weekend (Saturdays & Sundays)" : getPlanCopy(days).name;
+  const label = planLabel(plan);
   const currentFee = plan.fee !== null && plan.currency !== null ? priceLabel(plan.fee, plan.currency) : null;
   const amount = fee.trim();
   const feeError = validateMonthlyFee(amount);
@@ -45,7 +44,7 @@ export function FeePlanCard({ plan }: { plan: AdminFeePlan }) {
   function save() {
     startTransition(async () => {
       try {
-        const result = await saveFeePlan(days, proposals);
+        const result = await saveFeePlan(plan.days_per_week, plan.plan_type, proposals);
         if (result.ok) toast("Fee plan saved.");
         else setErrors({ [result.field ?? "form"]: result.message });
       } catch {
@@ -80,7 +79,7 @@ export function FeePlanCard({ plan }: { plan: AdminFeePlan }) {
       <WidgetTitle id={`${id}-heading`}>{label}</WidgetTitle>
       <dl className="mt-2 divide-y divide-[var(--border)]">
         <DetailField label="Current fee">{currentFee ? `${currentFee} per month` : "Varies by course"}</DetailField>
-        <DetailField label="Classes per month">{classesPerMonth(days)}</DetailField>
+        <DetailField label="Classes per month">{classesPerMonth(plan)}</DetailField>
         <DetailField label="Enrollments">{plan.enrollment_count}</DetailField>
         <DetailField label="Course plans">{plan.course_plan_count}</DetailField>
       </dl>

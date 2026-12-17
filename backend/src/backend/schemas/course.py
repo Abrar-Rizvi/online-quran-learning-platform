@@ -3,6 +3,8 @@ from typing import Optional
 
 from sqlmodel import SQLModel
 
+from ..models.course_plan import PlanType
+
 
 class CourseRead(SQLModel):
     model_config = {"from_attributes": True}
@@ -20,6 +22,7 @@ class CoursePlanRead(SQLModel):
 
     id: int
     days_per_week: int
+    plan_type: PlanType
     fee: Decimal
     currency: str
 

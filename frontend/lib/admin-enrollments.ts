@@ -100,7 +100,7 @@ export function toEnrollmentRow(e: AdminEnrollment): EnrollmentRow {
     email: e.student.email,
     registrationNo: e.student.registration_no,
     course: e.course_name,
-    plan: formatPlanLabel(e.days_per_week, e.fee, e.currency),
+    plan: formatPlanLabel(e, e.fee, e.currency),
     status: e.status,
     preferredTime: formatPreferredTime(e.preferred_time),
     enrolled: formatAdminDate(parseApiDate(e.enrolled_at)),

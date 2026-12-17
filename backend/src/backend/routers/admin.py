@@ -78,6 +78,7 @@ def _as_admin_read(enrollment: Enrollment) -> AdminEnrollmentRead:
         ),
         course_name=plan.course.name,
         days_per_week=plan.days_per_week,
+        plan_type=plan.plan_type,
         fee=enrollment.fee,
         currency=enrollment.currency,
         status=EnrollmentStatus(enrollment.status),

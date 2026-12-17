@@ -33,7 +33,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: "How much do the classes cost?",
     answer:
-      "Our monthly plans include 3 days a week for $45, 5 days a week for $60, and a weekend program for $32. All plans include 30-minute, one-to-one classes with no registration fee.",
+      "Our monthly plans are $35 for 2 days a week, $46 for 3 days, $54 for 4 days, $66 for 5 days, $77 for 6 days, and $45 for the Weekend Plan. All plans include 30-minute, one-to-one classes with no registration fee.",
   },
   {
     question: "How do I pay?",

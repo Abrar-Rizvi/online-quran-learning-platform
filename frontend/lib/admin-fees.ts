@@ -1,5 +1,6 @@
-export interface AdminFeePlan {
-  days_per_week: number;
+import type { PlanSchedule } from "./plans";
+
+export interface AdminFeePlan extends PlanSchedule {
   fee: string | null;
   currency: string | null;
   is_active: boolean | null;

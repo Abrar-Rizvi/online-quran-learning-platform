@@ -204,7 +204,7 @@ export default function HeroSection() {
             href="#course-plans"
             className="inline-flex w-full items-center justify-center rounded-xl border border-border-slate bg-card px-7 py-4 text-base font-semibold text-primary-slate transition hover:border-primary-teal hover:text-primary-teal sm:w-auto"
           >
-            View Course Plans ($45/mo)
+            View Course Plans (from $35/mo)
           </a>
         </motion.div>
 

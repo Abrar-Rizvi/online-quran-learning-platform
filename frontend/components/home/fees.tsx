@@ -2,21 +2,23 @@ import Link from "next/link";
 import { Container, Reveal } from "@/components/ui";
 import { PricingGrid, type PricingPlan } from "@/components/courses/pricing-card";
 import { fetchFees, type FeePlanItem } from "@/lib/api";
+import { planKey, type PlanSchedule } from "@/lib/plans";
 
 function groupPlans(rows: FeePlanItem[]): PricingPlan[] {
-  const groups = new Map<number, { fees: string[]; currency: string }>();
+  const groups = new Map<string, { schedule: PlanSchedule; fees: string[]; currency: string }>();
 
   for (const row of rows) {
-    let group = groups.get(row.days_per_week);
+    const key = planKey(row);
+    let group = groups.get(key);
     if (!group) {
-      group = { fees: [], currency: row.currency };
-      groups.set(row.days_per_week, group);
+      group = { schedule: { days_per_week: row.days_per_week, plan_type: row.plan_type }, fees: [], currency: row.currency };
+      groups.set(key, group);
     }
     group.fees.push(row.fee);
   }
 
   const plans: PricingPlan[] = [];
-  for (const [daysPerWeek, group] of groups) {
+  for (const group of groups.values()) {
     const counts = new Map<string, number>();
     for (const f of group.fees) {
       counts.set(f, (counts.get(f) ?? 0) + 1);
@@ -30,7 +32,7 @@ function groupPlans(rows: FeePlanItem[]): PricingPlan[] {
       }
     }
     plans.push({
-      daysPerWeek,
+      ...group.schedule,
       fee: parseFloat(modeFee),
       currency: group.currency,
     });

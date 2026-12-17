@@ -11,12 +11,14 @@ import {
   type CoursePlanOfferItem,
 } from "@/lib/api";
 import { countryError, emailError, nameError, phoneError } from "@/lib/form-rules";
+import { comparePlans, planKey, planLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 interface EnrollmentFormProps {
   courses: CourseListItem[];
   /** Public course resolved from ?course=<slug> on the server. */
   initialCourseId?: number;
+  initialPlanKey?: string;
 }
 
 interface FieldErrors {
@@ -41,11 +43,12 @@ const API_FIELDS: Record<string, keyof FieldErrors> = {
   course_plan_id: "plan",
 };
 
-export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps) {
+export function EnrollmentForm({ courses, initialCourseId, initialPlanKey }: EnrollmentFormProps) {
   const router = useRouter();
 
   const [courseId, setCourseId] = useState<number | null>(initialCourseId ?? null);
-  const [planId, setPlanId] = useState<number | null>(null);
+  // undefined allows the URL preference; null records a cleared selection.
+  const [planId, setPlanId] = useState<number | null>();
 
   const [plansData, setPlansData] = useState<CoursePlanOfferItem[]>([]);
   const [plansRevision, setPlansRevision] = useState(0);
@@ -57,6 +60,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
     courseId !== null && resolvedCourseId === courseId && !plansErrored ? plansData : [];
   const plansError =
     courseId !== null && resolvedCourseId === courseId && plansErrored;
+  const selectedPlan = plans.find((plan) => planId === undefined ? planKey(plan) === initialPlanKey : plan.id === planId);
 
   useEffect(() => {
     if (courseId === null) return;
@@ -65,7 +69,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
     fetchCourseDetail(courseId, true)
       .then((course) => {
         if (cancelled) return;
-        setPlansData(course?.course_plans ?? []);
+        setPlansData([...(course?.course_plans ?? [])].sort(comparePlans));
         setPlansErrored(false);
         setResolvedCourseId(courseId);
       })
@@ -91,7 +95,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
 
   function handleCourseChange(value: string) {
     setCourseId(value ? Number(value) : null);
-    setPlanId(null);
+    setPlanId(undefined);
   }
 
   function validate(): FieldErrors {
@@ -101,7 +105,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
       ["name", nameError(name)],
       ["email", emailError(email)],
       ["course", courseId === null ? "Please choose a course." : null],
-      ["plan", planId === null ? "Please choose a plan." : null],
+      ["plan", selectedPlan ? null : "Please choose a plan."],
       ["phone", phoneError(phone, "Phone", "Please enter your phone number.")],
       ["whatsapp", phoneError(whatsapp, "WhatsApp number")],
       ["country", countryError(country)],
@@ -116,7 +120,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
 
     const nextErrors = validate();
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0 || !selectedPlan) return;
 
     setSubmitStatus("submitting");
     setSubmitError(null);
@@ -127,8 +131,8 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
       phone: phone.trim(),
       ...(whatsapp.trim() ? { whatsapp: whatsapp.trim() } : {}),
       country: country.trim(),
-      course_plan_id: planId as number,
-      price_version: plans.find((plan) => plan.id === planId)?.price_version,
+      course_plan_id: selectedPlan.id,
+      price_version: selectedPlan.price_version,
       preferred_time: preferredTime,
     });
 
@@ -193,7 +197,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
           <select
             id="enroll-plan"
             aria-invalid={errors.plan ? true : undefined}
-            value={planId ?? ""}
+            value={selectedPlan?.id ?? ""}
             onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : null)}
             disabled={courseId === null || plansLoading || plans.length === 0}
             className={cn(inputClasses, "appearance-none")}
@@ -213,7 +217,7 @@ export function EnrollmentForm({ courses, initialCourseId }: EnrollmentFormProps
               const price = formatPrice(parseFloat(plan.fee), plan.currency);
               return (
                 <option key={plan.id} value={plan.id}>
-                  {plan.days_per_week} days/week – {price.symbol}
+                  {planLabel(plan)} – {price.symbol}
                   {price.amount}/mo
                 </option>
               );

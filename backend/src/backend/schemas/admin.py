@@ -9,6 +9,7 @@ from typing import Optional
 from pydantic import field_validator
 from sqlmodel import SQLModel
 
+from ..models.course_plan import PlanType
 from ..models.enrollment import EnrollmentStatus
 from .fields import check_phone
 
@@ -69,6 +70,7 @@ class AdminEnrollmentRead(SQLModel):
     student: AdminEnrollmentStudent
     course_name: str
     days_per_week: int
+    plan_type: PlanType
     fee: Decimal
     currency: str
     status: EnrollmentStatus
