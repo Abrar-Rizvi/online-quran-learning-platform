@@ -487,3 +487,27 @@
   4. Deploy the application code.
   5. Run `uv run python -m scripts.backfill_course_images --dry-run` from `backend/` and review the output. Run the same command without `--dry-run` to apply it.
   6. Verify the course photos and editor on the live site.
+
+## 2026-12-18 — Fee plans: 6 plans (2–6 days + Weekend) with plan_type
+- Built and tested on the local testing database. Production is not yet updated.
+- Monthly prices: 2 days $35, 3 days $46, 4 days $54, 5 days $66, 6 days $77, Weekend Plan $45. Supersedes the $32 / $45 / $60 three-plan setup.
+- New column course_plans.plan_type ("standard" | "weekend"), because Weekend and 2 Days both have days_per_week = 2. Unique on (course_id, days_per_week, plan_type). Migration: f392c84b5e61.
+- Plans are grouped, labelled, priced and hidden by (days_per_week, plan_type), never by days_per_week alone.
+- Links: ?plan=2-standard and ?plan=2-weekend; the old ?plan=2 resolves to Weekend.
+- Existing enrollments keep their plan and snapshotted fee.
+- Card order: 2, 3, 4 days, then 5, 6 days, Weekend Plan. Desktop 3 columns, tablet 2, mobile 1.
+- Classes per month: 8, 12, 16, 20, 24; Weekend 8.
+- "BEST PROGRESS" and featured styling stay on the 5-day plan only, set explicitly. Supersedes the "highest days_per_week = featured" rule.
+- 5-day bullet is "Faster progress" (was "Fastest progress").
+- Weekend card has an orange "WEEKEND OFFER" badge with a flame icon and an orange border.
+- FAQ, hero CTA and How It Works text updated for the new plans and prices.
+- Subtitle and description text for the 2, 4 and 6 day cards is draft; the academy should confirm it.
+
+## 2026-12-18 — Six fee plans are live on production
+- Migration f392c84b5e61 applied to the production database (adds course_plans.plan_type).
+- Backend and frontend deployed; update_course_plans applied on production.
+- The website now shows the six plans with the new fees.
+
+## 2026-12-18 — Rule: no one can see another person's enrollment
+- Changing the number or id in a URL must never show another student's enrollment.
+- Status: to be verified on production.
