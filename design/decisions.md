@@ -511,3 +511,20 @@
 ## 2026-12-18 — Rule: no one can see another person's enrollment
 - Changing the number or id in a URL must never show another student's enrollment.
 - Status: to be verified on production.
+
+## 2026-12-22: Global Services menu and US state pages
+
+### Built
+- Navbar: "Global Services" dropdown after "Fee", listing published state pages from GET /pages.
+- 10 pages (/online-quran-classes-in-<state>): New York, Texas, New Jersey, California, Florida, Pennsylvania, Virginia, Illinois, Maryland, Michigan.
+- Layout: PageHeader with breadcrumb and H1; intro; image floated right with caption and wrapping text (stacked on mobile); sidebar with Book Free Trial form and links to the other states; "Contact Us" CTA to /enroll, slightly overlapping the footer.
+- Content lives in the new `pages` table. Admin "Pages" section edits it (owner and seo_editor); slug is read-only, no create/delete yet.
+- Endpoints: GET /pages, GET /pages/{slug}, GET /admin/pages, GET and PUT /admin/pages/{page_id}.
+- Images: WebP in public/images/states/; originals kept outside public/.
+
+### Deployment
+- Backend: Railway. Frontend: Vercel.
+- Neon testing host: ep-autumn-fog; production host: ep-calm-math.
+- Production: migration ee92c15a6f03 applied and 10 pages seeded (backup branch made first).
+- Order for future schema changes: test DB, then backup branch, production migration, backend deploy, frontend deploy.
+
