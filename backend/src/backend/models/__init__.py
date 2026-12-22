@@ -25,6 +25,7 @@ from .enrollment import (
 from .image_alt import ImageAlt
 from .login_attempt import LoginAttempt
 from .message import Message
+from .page import Page
 from .redirect import Redirect
 from .student import Student
 from .trial_request import (
@@ -60,6 +61,7 @@ __all__ = [
     "ImageAlt",
     "LoginAttempt",
     "Message",
+    "Page",
     "Redirect",
     "Student",
     "TrialRequest",

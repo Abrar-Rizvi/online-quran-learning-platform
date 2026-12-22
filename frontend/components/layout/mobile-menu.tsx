@@ -12,9 +12,12 @@ import {
   getContactConfig,
 } from "@/lib/site-config";
 import { CoursesNavItem } from "./courses-nav-item";
+import { GlobalServicesNavItem } from "./global-services-nav-item";
+import type { StatePageList } from "@/lib/state-pages";
 
 interface MobileMenuProps {
   isOpen: boolean;
+  statePages: StatePageList | null;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
@@ -22,7 +25,7 @@ interface MobileMenuProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function MobileMenu({ isOpen, onClose, triggerRef }: MobileMenuProps) {
+export function MobileMenu({ isOpen, onClose, triggerRef, statePages }: MobileMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const contact = getContactConfig();
@@ -46,6 +49,7 @@ export function MobileMenu({ isOpen, onClose, triggerRef }: MobileMenuProps) {
   // Focus trap + Escape
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         onClose();
         triggerRef.current?.focus();
@@ -77,8 +81,10 @@ export function MobileMenu({ isOpen, onClose, triggerRef }: MobileMenuProps) {
     document.addEventListener("keydown", handleKeyDown);
     // Focus first focusable element in panel
     const timer = setTimeout(() => {
-      const first = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-      first?.focus();
+      const panel = panelRef.current;
+      if (panel && !panel.contains(document.activeElement)) {
+        panel.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+      }
     }, 50);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
@@ -117,7 +123,16 @@ export function MobileMenu({ isOpen, onClose, triggerRef }: MobileMenuProps) {
             aria-label="Mobile navigation"
           >
             {navLinks.map((link) =>
-              link.href === "/courses" ? (
+              link.href === null ? (
+                <GlobalServicesNavItem
+                  key={`${link.label}-${pathname}`}
+                  label={link.label}
+                  result={statePages}
+                  pathname={pathname}
+                  variant="mobile"
+                  onNavigate={onClose}
+                />
+              ) : link.href === "/courses" ? (
                 <CoursesNavItem
                   key={`${link.href}-${pathname}`}
                   variant="mobile"

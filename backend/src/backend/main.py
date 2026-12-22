@@ -30,6 +30,8 @@ from .routers import (
     trial_requests_router,
 )
 
+from .routers.pages import admin_router as admin_pages_router, router as pages_router
+
 log = logging.getLogger("uvicorn.error")
 IS_DEV = settings.is_development
 log.info("APP_ENV is %s.", settings.app_env)
@@ -121,6 +123,7 @@ app.include_router(trial_requests_router)
 app.include_router(blog_router)
 app.include_router(redirects_router)
 app.include_router(image_alts_router)
+app.include_router(pages_router)
 # The public chatbot endpoint stays off until it is hardened (timeouts, limits,
 # conversation ownership). Admin conversation endpoints are always available.
 if settings.chat_enabled:
@@ -136,6 +139,7 @@ app.include_router(admin_blog_router)
 app.include_router(admin_courses_router)
 app.include_router(admin_fee_plans_router)
 app.include_router(admin_image_alts_router)
+app.include_router(admin_pages_router)
 app.include_router(admin_trial_requests_router)
 app.include_router(admin_users_router)
 app.include_router(audit_router)

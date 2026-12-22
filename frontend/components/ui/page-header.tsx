@@ -13,7 +13,7 @@ interface PageHeaderProps {
   breadcrumbs: BreadcrumbItem[];
   heading: string;
   headingAs?: "h1" | "p";
-  description: string;
+  description?: string;
   className?: string;
   /** Optional extra content rendered below the description (e.g. feature tiles). Omit for the plain band used by every other page. */
   children?: React.ReactNode;
@@ -96,7 +96,7 @@ export function PageHeader({
           {heading}
         </Heading>
 
-        <p className="mt-2 max-w-[65ch] text-[var(--green-100)]">{description}</p>
+        {description && <p className="mt-2 max-w-[65ch] text-[var(--green-100)]">{description}</p>}
 
         {children && <div className="mt-8 lg:mt-10">{children}</div>}
       </Container>

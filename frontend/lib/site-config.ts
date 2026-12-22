@@ -9,10 +9,11 @@ export interface CtaLink extends NavLink {
   variant: "primary" | "secondary";
 }
 
-export const navLinks: NavLink[] = [
+export const navLinks: (NavLink | { label: string; href: null })[] = [
   { label: "Home", href: "/" },
   { label: "Courses", href: "/courses" },
   { label: "Fee", href: "/#fee" },
+  { label: "Global Services", href: null },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },
 ];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -9,11 +9,14 @@ import { navLinks, ctaLinks } from "@/lib/site-config";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 import { CoursesNavItem } from "./courses-nav-item";
+import { GlobalServicesNavItem } from "./global-services-nav-item";
+import type { StatePageList } from "@/lib/state-pages";
 
-export function NavbarClient() {
+export function NavbarClient({ statePages }: { statePages: StatePageList | null }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const pathname = usePathname();
 
   // Scroll detection for border/shadow
@@ -48,11 +51,19 @@ export function NavbarClient() {
 
           {/* Desktop nav links */}
           <nav
-            className="ml-auto hidden items-center gap-3 nav:flex"
+            className="ml-auto hidden items-center gap-1 nav:flex xl:gap-3"
             aria-label="Main navigation"
           >
             {navLinks.map((link) =>
-              link.href === "/courses" ? (
+              link.href === null ? (
+                <GlobalServicesNavItem
+                  key={`${link.label}-${pathname}`}
+                  label={link.label}
+                  result={statePages}
+                  pathname={pathname}
+                  variant="desktop"
+                />
+              ) : link.href === "/courses" ? (
                 <CoursesNavItem
                   key={`${link.href}-${pathname}`}
                   variant="desktop"
@@ -104,8 +115,9 @@ export function NavbarClient() {
       {/* Mobile menu */}
       <MobileMenu
         isOpen={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={closeMenu}
         triggerRef={menuButtonRef}
+        statePages={statePages}
       />
     </>
   );

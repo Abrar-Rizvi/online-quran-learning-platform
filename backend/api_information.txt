@@ -967,3 +967,38 @@ Returns 201 with {"url": "https://..."} for use in cover_image_url. Uploading
 does not create or update a blog post. Returns 413 for oversized uploads, 415
 for invalid or unsupported files, 422 for excessive decoded image size, and
 502 if the image provider is unavailable or rejects the upload.
+
+State landing pages
+-------------------
+
+GET /pages
+  Public. Returns published state pages ordered by sort_order and then id.
+  Each item contains slug, title and updated_at. An empty list is valid.
+
+GET /pages/{slug}
+  Public. Returns slug, title, updated_at, intro, body (Markdown), image_path,
+  image_alt, image_caption, meta_title and meta_description. An unknown slug
+  or a draft returns 404. Clients must render Markdown without raw HTML.
+
+GET /admin/pages
+  Owner or SEO editor bearer token. Returns summaries for published and draft
+  state pages in the same order, adding id and status to the public summary.
+
+GET /admin/pages/{page_id}
+  Owner or SEO editor bearer token. Returns all fields of one state page,
+  including drafts. An unknown ID returns 404.
+
+PUT /admin/pages/{page_id}
+  Owner or SEO editor bearer token. Send all editable fields: title, intro,
+  body, image_path, image_alt, image_caption, meta_title, meta_description
+  and status (draft or published). Slug, page type and sort order are fixed.
+  The image path must be local under /images/. Image caption and meta fields
+  may be empty. Title, intro, body and image alt allow up to 200, 600, 40000
+  and 125 characters respectively. Caption allows 300, meta title 70 and
+  meta description 160. Returns the updated page, 404 for an unknown ID,
+  or 422 for invalid fields. Changes and the page.update audit entry commit
+  together. Existing student, enrollment and trial access rules still apply.
+
+After Alembic revision ee92c15a6f03, run `python -m backend.seed_pages` from
+backend against the intended testing database to insert missing starter pages.
+Existing slugs and edited content are preserved.

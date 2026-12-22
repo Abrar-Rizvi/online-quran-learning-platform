@@ -10,6 +10,7 @@ export const ACTIVITY_PAGE_SIZE = 25;
 
 export const ENTITY_TYPES = [
   { value: "blog_post", label: "Blog post" },
+  { value: "page", label: "Page" },
   { value: "enrollment", label: "Enrollment" },
   { value: "fee_plan", label: "Fee plan" },
   { value: "student", label: "Student" },
@@ -57,6 +58,7 @@ const ACTION_LABELS = new Map([
   ["blog.publish", "Published blog post"],
   ["blog.unpublish", "Unpublished blog post"],
   ["blog.delete", "Deleted blog post"],
+  ["page.update", "Updated page"],
   ["conversation.delete", "Deleted conversation"],
   ["enrollment.update_status", "Updated enrollment status"],
   ["enrollment.delete", "Deleted enrollment"],
